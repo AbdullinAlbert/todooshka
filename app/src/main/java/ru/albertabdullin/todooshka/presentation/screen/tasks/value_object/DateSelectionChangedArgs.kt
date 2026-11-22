@@ -5,5 +5,5 @@ data class DateSelectionChangedArgs(
     val currentSelectedPos: Int = Int.MIN_VALUE,
 ) {
     val isDefault: Boolean
-        get() = previousSelectedPos == currentSelectedPos
+        get() = currentSelectedPos == Int.MIN_VALUE
 }

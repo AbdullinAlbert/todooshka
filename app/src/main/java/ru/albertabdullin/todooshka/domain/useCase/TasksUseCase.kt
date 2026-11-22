@@ -1,6 +1,7 @@
 package ru.albertabdullin.todooshka.domain.useCase
 
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import ru.albertabdullin.todooshka.domain.entity.Task
 import ru.albertabdullin.todooshka.domain.repository.TaskRepository
 import java.time.LocalDate
@@ -9,6 +10,10 @@ class TasksUseCase(
     private val taskRepository: TaskRepository,
     private val crudTaskResolver: CrudTaskResolver
 ) {
+
+    fun getTasksDateLeftBound(): Flow<LocalDate> {
+        return taskRepository.getTasksDateLeftBound().map { minOf(LocalDate.now(), it) }
+    }
 
     fun getTasks(currentDate: LocalDate): Flow<List<Task>> {
         return taskRepository.getTasks(currentDate)

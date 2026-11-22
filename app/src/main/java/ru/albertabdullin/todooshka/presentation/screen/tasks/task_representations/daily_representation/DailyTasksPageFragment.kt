@@ -1,6 +1,7 @@
 package ru.albertabdullin.todooshka.presentation.screen.tasks.task_representations.daily_representation
 
 import android.os.Bundle
+import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -122,7 +123,7 @@ class DailyTasksPageFragment : Fragment() {
                             binding.tasksList.getLocationInWindow(location)
                             tasksListTopPadding = (dateTabBottomCoordinate - location[1])
                         }
-                        binding.tasksList.updatePadding(top = tasksListTopPadding)
+                        binding.tasksList.updatePadding(top = 100)
                         binding.tasksList.doOnNextLayout { tasksList ->
                             tasksList.visibility = View.VISIBLE
                         }

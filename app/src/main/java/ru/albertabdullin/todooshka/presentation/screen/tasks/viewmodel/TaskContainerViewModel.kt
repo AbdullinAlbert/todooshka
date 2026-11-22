@@ -1,6 +1,5 @@
 package ru.albertabdullin.todooshka.presentation.screen.tasks.viewmodel
 
-import android.util.Log
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -17,22 +16,21 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
 import ru.albertabdullin.todooshka.domain.date_operations.DailyDateRange
-import ru.albertabdullin.todooshka.domain.repository.TaskRepository
+import ru.albertabdullin.todooshka.domain.date_operations.LAST_AVAILABLE_DATE
+import ru.albertabdullin.todooshka.domain.useCase.TasksUseCase
 import ru.albertabdullin.todooshka.presentation.screen.tasks.value_object.DatePickerArgs
 import ru.albertabdullin.todooshka.presentation.screen.tasks.value_object.DateSelectionChangedArgs
 import java.time.LocalDate
 
 
 class TaskContainerViewModel(
-    private val taskRepository: TaskRepository,
+    private val tasksUseCase: TasksUseCase,
     private val savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
-    private val _tasksDateRange = MutableStateFlow(DailyDateRange())
-    val tasksDateRange: Flow<DailyDateRange> = _tasksDateRange.filter { !it.isDefault }
-
     private val _dailyDatesDataContext = MutableStateFlow(DailyDatesDataContext())
-    val dailyDatesDataContext: Flow<DailyDatesDataContext> = _dailyDatesDataContext.filter { !it.isDefault }
+    val dailyDatesDataContext: Flow<DailyDatesDataContext> =
+        _dailyDatesDataContext.filter { !it.isDefault }
 
     private val _taskTrackerMode = MutableStateFlow(TaskTrackerMode())
     val taskTrackerMode: StateFlow<TaskTrackerMode> = _taskTrackerMode
@@ -56,16 +54,36 @@ class TaskContainerViewModel(
     private val _dateTabBottomCoordinate = MutableStateFlow(-1)
     val dateTabBottomCoordinate: StateFlow<Int> = _dateTabBottomCoordinate
 
+    private val selectedDateEpochDay
+        get(): Long {
+            var selectedDate = savedStateHandle[SELECTED_DATE_KEY] as? Long
+            if (selectedDate == null) {
+                selectedDate = LocalDate.now().toEpochDay()
+                savedStateHandle[SELECTED_DATE_KEY] = selectedDate
+            }
+            return selectedDate
+        }
+
+
     init {
         viewModelScope.launch {
-            taskRepository
+            tasksUseCase
                 .getTasksDateLeftBound()
                 .collect { firstDateBound ->
-                    val previousFirstDate = _tasksDateRange.value.currentFirstDate
-                    _tasksDateRange.emit(
-                        _tasksDateRange.value.copy(
-                            previousFirstDate = previousFirstDate,
-                            currentFirstDate = firstDateBound
+                    val previousFirstDate = _dailyDatesDataContext.value.dateRange.currentFirstDate
+                    val newDateRange = _dailyDatesDataContext.value.dateRange.copy(
+                        previousFirstDate = previousFirstDate,
+                        currentFirstDate = firstDateBound
+                    )
+                    val currentPosition = newDateRange.positionOf(selectedDateEpochDay)
+                    val newDateSelectionChangedArgs =
+                        _dailyDatesDataContext.value.dateSelectionChangedArgs.copy(
+                            currentSelectedPos = currentPosition
+                        )
+                    _dailyDatesDataContext.emit(
+                        _dailyDatesDataContext.value.copy(
+                            dateRange = newDateRange,
+                            dateSelectionChangedArgs = newDateSelectionChangedArgs
                         )
                     )
                 }
@@ -78,57 +96,46 @@ class TaskContainerViewModel(
         }
     }
 
-    private val selectedDateEpochDay
-        get(): Long {
-            var selectedDate = savedStateHandle[SELECTED_DATE_KEY] as? Long
-            if (selectedDate == null) {
-                selectedDate = LocalDate.now().toEpochDay()
-                savedStateHandle[SELECTED_DATE_KEY] = selectedDate
-            }
-            return selectedDate
-        }
-
     fun onNewDateIsSelected(selectedDate: LocalDate) {
         val (previousPos, currentPos) = updateSelectedDate(selectedDate) ?: return
         viewModelScope.launch {
-            _dailyDatesDataContext.emit(
-                _dailyDatesDataContext.value.copy(
-                    dateSelectionChangedArgs = DateSelectionChangedArgs(
-                        previousPos,
-                        currentPos,
-                    ),
-                    dateRange = _tasksDateRange.value
+            val newValue = _dailyDatesDataContext.value.copy(
+                dateSelectionChangedArgs = DateSelectionChangedArgs(
+                    previousPos,
+                    currentPos,
                 )
             )
+            _dailyDatesDataContext.emit(newValue)
         }
     }
 
-    private fun updateSelectedDate(selectedDate: LocalDate): Pair<Int, Int>? {
-        Log.d(TaskContainerViewModel::class.simpleName, "updateSelectedDate selectedDate = $selectedDate")
+    fun onNewPageIsSelected(newPagePosition: Int) {
+        onNewDateIsSelected(_dailyDatesDataContext.value.dateRange.dateAt(newPagePosition))
+    }
 
+
+    private fun updateSelectedDate(selectedDate: LocalDate): Pair<Int, Int>? {
         if (selectedDate.toEpochDay() == selectedDateEpochDay) return null
         val previousSelectedDayEpoch = selectedDateEpochDay
         val currentSelectedDayEpoch = selectedDate.toEpochDay()
         savedStateHandle[SELECTED_DATE_KEY] = currentSelectedDayEpoch
         return Pair(
-            _tasksDateRange.value.positionOf(previousSelectedDayEpoch),
-            _tasksDateRange.value.positionOf(currentSelectedDayEpoch)
+            _dailyDatesDataContext.value.dateRange.positionOf(previousSelectedDayEpoch),
+            _dailyDatesDataContext.value.dateRange.positionOf(currentSelectedDayEpoch)
         )
     }
 
     fun isSelectedDate(localDate: LocalDate): Boolean {
         val selectedDate = LocalDate.ofEpochDay(selectedDateEpochDay)
-        val res = localDate.isEqual(selectedDate)
-        Log.d(TaskContainerViewModel::class.simpleName, "localDate = $localDate, selectedDate = $selectedDate, res = $res")
-        return res
+        return localDate.isEqual(selectedDate)
     }
 
     fun openCalendarDialogButtonIsClicked() {
         viewModelScope.launch {
             _openCalendarEvent.emit(
                 DatePickerArgs(
-                    firstDate = _tasksDateRange.value.currentFirstDate,
-                    lastDate = _tasksDateRange.value.lastDate,
+                    firstDate = _dailyDatesDataContext.value.dateRange.currentFirstDate,
+                    lastDate = LAST_AVAILABLE_DATE,
                     selectedDate = LocalDate.ofEpochDay(selectedDateEpochDay)
                 )
             )
@@ -178,11 +185,11 @@ class TaskContainerViewModel(
         private const val SELECTED_DATE_KEY = "SELECTED_DATE_KEY"
 
         fun factory(
-            taskRepository: TaskRepository,
+            tasksUseCase: TasksUseCase,
         ): ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 TaskContainerViewModel(
-                    taskRepository = taskRepository,
+                    tasksUseCase = tasksUseCase,
                     savedStateHandle = createSavedStateHandle()
                 )
             }

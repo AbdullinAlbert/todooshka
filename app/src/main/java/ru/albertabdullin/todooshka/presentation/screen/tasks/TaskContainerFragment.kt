@@ -39,9 +39,7 @@ class TaskContainerFragment : Fragment() {
     private val binding get() = _binding!!
 
     private val taskContainerViewModel: TaskContainerViewModel by viewModels {
-        TaskContainerViewModel.factory(
-            taskRepository = diContainer().taskRepository
-        )
+        TaskContainerViewModel.factory(diContainer().getTasksUseCaseInstance())
     }
 
     private val editModeMenuProvider = object : MenuProvider {
@@ -60,6 +58,7 @@ class TaskContainerFragment : Fragment() {
                     taskContainerViewModel.onSaveButtonWasClicked()
                     true
                 }
+
                 else -> false
             }
         }

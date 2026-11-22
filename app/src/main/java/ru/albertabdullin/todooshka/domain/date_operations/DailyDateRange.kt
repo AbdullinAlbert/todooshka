@@ -7,7 +7,7 @@ data class DailyDateRange(
     val previousFirstDate: LocalDate = LocalDate.MIN,
     val currentFirstDate: LocalDate = LocalDate.MIN,
 ) {
-    val lastDate: LocalDate = LAST_AVAILABLE_DATE
+    private val lastDate: LocalDate = LAST_AVAILABLE_DATE
 
     val isDefault: Boolean
         get() = currentFirstDate == LocalDate.MIN
@@ -31,7 +31,7 @@ data class DailyDateRange(
     fun getDateRangeChange(): DateRangeChange {
         require(currentFirstDate.isBefore(lastDate))
 
-        if (previousFirstDate == currentFirstDate) {
+        if (previousFirstDate == currentFirstDate || previousFirstDate == LocalDate.MIN) {
             return DateRangeChange.None
         }
 
