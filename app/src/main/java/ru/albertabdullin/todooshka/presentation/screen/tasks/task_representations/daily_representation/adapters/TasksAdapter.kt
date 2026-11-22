@@ -1,10 +1,7 @@
 package ru.albertabdullin.todooshka.presentation.screen.tasks.task_representations.daily_representation.adapters
 
-import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
-import android.view.View.FOCUSABLE
-import android.view.View.NOT_FOCUSABLE
 import android.view.ViewGroup
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter

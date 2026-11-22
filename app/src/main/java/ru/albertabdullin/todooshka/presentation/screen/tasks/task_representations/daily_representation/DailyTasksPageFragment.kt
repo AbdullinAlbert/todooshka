@@ -1,7 +1,6 @@
 package ru.albertabdullin.todooshka.presentation.screen.tasks.task_representations.daily_representation
 
 import android.os.Bundle
-import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup

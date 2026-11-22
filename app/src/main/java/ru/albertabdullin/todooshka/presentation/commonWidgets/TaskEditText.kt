@@ -27,8 +27,7 @@ class TaskEditText @JvmOverloads constructor(
                 text: CharSequence?,
                 newCursorPosition: Int
             ): Boolean {
-                if (text?.toString() == "\n" && handleEnter()) return true
-                return super.commitText(text, newCursorPosition)
+                return text?.toString() == "\n" && handleEnter() || super.commitText(text, newCursorPosition)
             }
 
             override fun sendKeyEvent(event: KeyEvent): Boolean {

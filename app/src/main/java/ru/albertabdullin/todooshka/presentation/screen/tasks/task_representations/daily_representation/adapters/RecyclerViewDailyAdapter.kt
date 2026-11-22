@@ -6,7 +6,6 @@ import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.RecyclerView
 import ru.albertabdullin.todooshka.databinding.TaskTrackerDailyDateTabBinding
 import ru.albertabdullin.todooshka.domain.date_operations.DailyDateRange
-import ru.albertabdullin.todooshka.domain.date_operations.DateRangeChange
 import ru.albertabdullin.todooshka.presentation.model.TabPropertyValues
 import java.time.LocalDate
 
