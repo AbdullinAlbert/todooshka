@@ -89,7 +89,7 @@ class SimpleTaskFormView @JvmOverloads constructor(
     }
 
     fun setDescriptionFocus(hasFocus: Boolean) {
-        taskDescriptionEditText.focusable = if (hasFocus) FOCUSABLE else NOT_FOCUSABLE
+     //   taskDescriptionEditText.focusable = if (hasFocus) FOCUSABLE else NOT_FOCUSABLE
     }
 
     private fun updateTaskFormState() {

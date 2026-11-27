@@ -6,6 +6,7 @@ import android.os.Bundle
 import android.view.ViewGroup
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -15,6 +16,8 @@ import ru.albertabdullin.todooshka.databinding.ActivityMainBinding
 class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
+
+    private val mainActivityViewModel: MainActivityViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -67,10 +70,17 @@ class MainActivity : AppCompatActivity() {
         ViewCompat.setOnApplyWindowInsetsListener(binding.navigationBarCard) { v, insets ->
             val lp = v.layoutParams as ViewGroup.MarginLayoutParams
             val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            val bottom = resources.getDimension(R.dimen.bottom_navigation_bar_margin_bottom) + systemBars.bottom
+            val bottom =
+                resources.getDimension(R.dimen.bottom_navigation_bar_margin_bottom) + systemBars.bottom
             lp.setMargins(lp.leftMargin, lp.topMargin, lp.rightMargin, bottom.toInt())
             v.layoutParams = lp
             insets
+        }
+
+        binding.navigationBarCard.addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
+            val location = IntArray(2)
+            v.getLocationInWindow(location)
+            mainActivityViewModel.bottomNavigationCardTopCoordinateIsChange(location[1])
         }
         setupView()
     }

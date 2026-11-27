@@ -1,7 +1,6 @@
 package ru.albertabdullin.todooshka.presentation.screen.tasks.task_representations.daily_representation
 
 import android.os.Bundle
-import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -17,6 +16,7 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
 import ru.albertabdullin.todooshka.databinding.DailyRepresentationPageFragmentBinding
 import ru.albertabdullin.todooshka.presentation.extensions.diContainer
+import ru.albertabdullin.todooshka.presentation.screen.mainScreenContainer.MainActivityViewModel
 import ru.albertabdullin.todooshka.presentation.screen.tasks.task_representations.daily_representation.adapters.TasksAdapter
 import ru.albertabdullin.todooshka.presentation.screen.tasks.viewmodel.BackButtonIsClicked
 import ru.albertabdullin.todooshka.presentation.screen.tasks.viewmodel.DailyTasksPageViewModel
@@ -41,6 +41,10 @@ class DailyTasksPageFragment : Fragment() {
 
     private val taskContainerViewModel: TaskContainerViewModel by viewModels(
         ownerProducer = { requireParentFragment().requireParentFragment() }
+    )
+
+    private val mainActivityViewModel: MainActivityViewModel by viewModels(
+        ownerProducer = { requireActivity() }
     )
 
     companion object {
@@ -69,7 +73,8 @@ class DailyTasksPageFragment : Fragment() {
         setupTasksList()
         subscribeToState()
         subscribeToSaveTasksResult()
-        subscribeToTDateTabPadding()
+        subscribeToDateTabBottomCoordinate()
+        subscribeToBottomNavigationTopCoordinate()
         subscribeToAppBarItemMenuClicks()
     }
 
@@ -108,7 +113,7 @@ class DailyTasksPageFragment : Fragment() {
         }
     }
 
-    private fun subscribeToTDateTabPadding() {
+    private fun subscribeToDateTabBottomCoordinate() {
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 taskContainerViewModel.dateTabBottomCoordinate.filter { it > 0 }
@@ -122,6 +127,28 @@ class DailyTasksPageFragment : Fragment() {
                                 tasksList.visibility = View.VISIBLE
                                 taskContainerViewModel.dateTabBottomCoordinateIsReceived()
                             }
+                        }
+                    }
+            }
+        }
+    }
+
+    private fun subscribeToBottomNavigationTopCoordinate() {
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                mainActivityViewModel.bottomNavigationCardTopCoordinate
+                    .filter { it > 0 }
+                    .collect { bottomNavigationCardTopCoordinate ->
+                        val location = IntArray(2)
+                        binding.tasksList.getLocationInWindow(location)
+                        val taskListBottomCoordinate = location[1] + binding.tasksList.height
+                        val paddingBottom =
+                            (taskListBottomCoordinate - bottomNavigationCardTopCoordinate).coerceAtLeast(
+                                0
+                            )
+                        if (binding.tasksList.paddingBottom != paddingBottom) {
+                            binding.tasksList.updatePadding(bottom = paddingBottom)
+                            mainActivityViewModel.bottomNavigationCardTopCoordinateIsHandled()
                         }
                     }
             }
