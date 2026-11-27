@@ -15,7 +15,7 @@ class TasksAdapter(
     private val onSubmitTask: (Int, String, String) -> Unit,
     private val onDeleteTask: (Int, String) -> Unit,
     private val onTaskDescriptionChanged: (Int, String) -> Unit,
-    private val onFocusAtTaskDescription: (Boolean) -> Unit,
+    private val onFocusAtTaskDescription: (View) -> Unit,
     private val isActiveTask: (TaskUi) -> Boolean
 ) : ListAdapter<TaskUi, TasksAdapter.TaskViewHolder>(TaskDiffCallback) {
 
@@ -68,9 +68,8 @@ class TasksAdapter(
         TaskViewHolder(binding.root) {
         override fun bind(task: TaskUi) {
             binding.simpleTaskForm.init(task)
-            binding.simpleTaskForm.onRequestFocusAtTaskDescription = {
-                binding.simpleTaskForm.setDescriptionFocus(true)
-                binding.simpleTaskForm.requestFocusOnTask(task.selectionPosition)
+            binding.simpleTaskForm.onRequestFocusAtTaskDescription = { view ->
+                onFocusAtTaskDescription.invoke(view)
             }
             binding.simpleTaskForm.setOnSettingsButtonClickListener {
                 onSettingsClick(task)

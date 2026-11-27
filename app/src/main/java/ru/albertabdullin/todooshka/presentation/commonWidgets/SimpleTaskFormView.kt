@@ -8,10 +8,14 @@ import android.text.Editable
 import android.text.TextWatcher
 import android.util.AttributeSet
 import android.view.LayoutInflater
+import android.view.View
 import android.widget.FrameLayout
 import androidx.appcompat.widget.AppCompatImageView
 import androidx.core.animation.doOnEnd
 import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import com.google.android.material.checkbox.MaterialCheckBox
 import ru.albertabdullin.todooshka.R
 import ru.albertabdullin.todooshka.presentation.model.TaskUi
@@ -26,7 +30,7 @@ class SimpleTaskFormView @JvmOverloads constructor(
 
     var onTextChanged: ((String) -> Unit)? = null
 
-    var onRequestFocusAtTaskDescription: (() -> Unit)? = null
+    var onRequestFocusAtTaskDescription: ((View) -> Unit)? = null
 
     private var _taskDescriptionEditText: TaskEditText? = null
     private val taskDescriptionEditText: TaskEditText
@@ -74,7 +78,9 @@ class SimpleTaskFormView @JvmOverloads constructor(
         }
 
         taskDescriptionEditText.setOnClickListener {
-            onRequestFocusAtTaskDescription?.invoke()
+            it.isFocusableInTouchMode = true
+            val r= it.requestFocus()
+            if (r) onRequestFocusAtTaskDescription?.invoke(it)
         }
 
         taskDescriptionEditText.onDeleteTask = { deletedTaskDescription ->
@@ -89,7 +95,7 @@ class SimpleTaskFormView @JvmOverloads constructor(
     }
 
     fun setDescriptionFocus(hasFocus: Boolean) {
-     //   taskDescriptionEditText.focusable = if (hasFocus) FOCUSABLE else NOT_FOCUSABLE
+        taskDescriptionEditText.focusable = if (hasFocus) FOCUSABLE else NOT_FOCUSABLE
     }
 
     private fun updateTaskFormState() {

@@ -4,6 +4,8 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.doOnNextLayout
 import androidx.core.view.updatePadding
 import androidx.fragment.app.Fragment
@@ -81,7 +83,14 @@ class DailyTasksPageFragment : Fragment() {
     private fun setupTasksList() {
         tasksAdapter = TasksAdapter(
             onSettingsClick = { task -> },
-            onFocusAtTaskDescription = taskContainerViewModel::onTaskDescriptionFocus,
+            //    onFocusAtTaskDescription = taskContainerViewModel::onTaskDescriptionFocus,
+            onFocusAtTaskDescription = { view ->
+                WindowCompat.getInsetsController(
+                    requireActivity().window,
+                    view
+                ).show(WindowInsetsCompat.Type.ime())
+                taskContainerViewModel.onTaskDescriptionFocus(true)
+            },
             onSubmitTask = dailyTasksPageViewModel::onTaskSubmitted,
             onTaskDescriptionChanged = dailyTasksPageViewModel::onTaskDescriptionChanged,
             onDeleteTask = dailyTasksPageViewModel::onTaskDeleted,
