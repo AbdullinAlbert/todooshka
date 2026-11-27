@@ -54,6 +54,12 @@ class TaskContainerViewModel(
     private val _dateTabBottomCoordinate = MutableStateFlow(-1)
     val dateTabBottomCoordinate: StateFlow<Int> = _dateTabBottomCoordinate
 
+    fun dateTabBottomCoordinateIsReceived() {
+        viewModelScope.launch {
+            _dateTabBottomCoordinate.emit(0)
+        }
+    }
+
     private val selectedDateEpochDay
         get(): Long {
             var selectedDate = savedStateHandle[SELECTED_DATE_KEY] as? Long

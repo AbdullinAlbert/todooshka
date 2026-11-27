@@ -57,13 +57,15 @@ class DailyRepresentationTasksFragment : Fragment() {
             val location = IntArray(2)
 
             v.getLocationInWindow(location)
-
             taskContainerViewModel.updateDateTabBottomCoordinate(
                 location[1] + v.height
             )
         }
 
     }
+
+    private var currentSelectedDateTabPosition = Int.MIN_VALUE
+    private val currentSelectedDateTabPositionKey = "currentSelectedDateTabPositionKey"
 
     private val onPageChangeListener = object : ViewPager2.OnPageChangeCallback() {
         override fun onPageSelected(position: Int) {
@@ -99,11 +101,18 @@ class DailyRepresentationTasksFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        currentSelectedDateTabPosition =
+            savedInstanceState?.getInt(currentSelectedDateTabPositionKey) ?: Int.MIN_VALUE
         setupTabAdapter()
         subscribeToWorkMode()
         subscribeToSelectedDate()
         setupViewPager()
         binding.dailyDateTabList.addOnLayoutChangeListener(datesTabsLayoutChangeListener)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putInt(currentSelectedDateTabPositionKey, currentSelectedDateTabPosition)
     }
 
     private fun subscribeToWorkMode() {
@@ -133,31 +142,29 @@ class DailyRepresentationTasksFragment : Fragment() {
     private fun setupViewPager() {
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                taskContainerViewModel.dailyDatesDataContext
-                    .collect { dailyDatesDataContext ->
-                        Log.d(DailyRepresentationTasksFragment::class.simpleName, "setupViewPager")
+                taskContainerViewModel.dailyDatesDataContext.collect { dailyDatesDataContext ->
+                    Log.d(DailyRepresentationTasksFragment::class.simpleName, "setupViewPager")
 
-                        val viewPagerAdapter = binding.dailyTaskRepresentationViewPager.adapter
-                        if (viewPagerAdapter == null) {
-                            binding.dailyTaskRepresentationViewPager.adapter =
-                                DailyTasksPageViewPagerAdapter(
-                                    this@DailyRepresentationTasksFragment,
-                                    dailyDatesDataContext.dateRange
-                                )
-                            val currentPos =
-                                dailyDatesDataContext.dateSelectionChangedArgs.currentSelectedPos
-                            binding.dailyTaskRepresentationViewPager.setCurrentItem(
-                                currentPos,
-                                false
+                    val viewPagerAdapter = binding.dailyTaskRepresentationViewPager.adapter
+                    if (viewPagerAdapter == null) {
+                        binding.dailyTaskRepresentationViewPager.adapter =
+                            DailyTasksPageViewPagerAdapter(
+                                this@DailyRepresentationTasksFragment,
+                                dailyDatesDataContext.dateRange
                             )
-                            binding.dailyTaskRepresentationViewPager.registerOnPageChangeCallback(
-                                onPageChangeListener
-                            )
+                        val currentPos =
+                            dailyDatesDataContext.dateSelectionChangedArgs.currentSelectedPos
+                        binding.dailyTaskRepresentationViewPager.setCurrentItem(
+                            currentPos, false
+                        )
+                        binding.dailyTaskRepresentationViewPager.registerOnPageChangeCallback(
+                            onPageChangeListener
+                        )
 
-                        } else {
-                            viewPagerAdapter.updateListRange(dailyDatesDataContext.dateRange.getDateRangeChange())
-                        }
+                    } else {
+                        viewPagerAdapter.updateListRange(dailyDatesDataContext.dateRange.getDateRangeChange())
                     }
+                }
             }
         }
 
@@ -166,50 +173,50 @@ class DailyRepresentationTasksFragment : Fragment() {
     private fun setupTabAdapter() {
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                taskContainerViewModel.dailyDatesDataContext
-                    .collect { dailyDatesDataContext ->
-                        Log.d(DailyRepresentationTasksFragment::class.simpleName, "setupTabAdapter")
-                        val adapter = tabAdapter
-                        if (adapter == null) {
-                            tabAdapter = RecyclerViewDailyAdapter(
-                                dailyDateRange = dailyDatesDataContext.dateRange,
-                                tabPropertyValuesProvider = { date ->
-                                    var background: Int
-                                    var textColor: Int
-                                    when {
-                                        taskContainerViewModel.isSelectedDate(date) -> {
-                                            background =
-                                                R.drawable.selected_task_tracker_date_tab_background
-                                            textColor =
-                                                R.color.task_tracker_selected_date_tab_text_color
-                                        }
-
-                                        date.isEqual(LocalDate.now()) -> {
-                                            background =
-                                                R.drawable.task_tracker_today_date_tab_background
-                                            textColor =
-                                                R.color.task_tracker_today_date_tab_text_color
-                                        }
-
-                                        else -> {
-                                            background = R.drawable.task_tracker_date_tab_background
-                                            textColor = R.color.black
-                                        }
+                taskContainerViewModel.dailyDatesDataContext.collect { dailyDatesDataContext ->
+                    Log.d(DailyRepresentationTasksFragment::class.simpleName, "setupTabAdapter")
+                    val adapter = tabAdapter
+                    if (adapter == null) {
+                        tabAdapter = RecyclerViewDailyAdapter(
+                            dailyDateRange = dailyDatesDataContext.dateRange,
+                            tabPropertyValuesProvider = { date ->
+                                var background: Int
+                                var textColor: Int
+                                when {
+                                    taskContainerViewModel.isSelectedDate(date) -> {
+                                        background =
+                                            R.drawable.selected_task_tracker_date_tab_background
+                                        textColor =
+                                            R.color.task_tracker_selected_date_tab_text_color
                                     }
-                                    TabPropertyValues(
-                                        formattedText = date.format(dateTimeFormatter),
-                                        background = ResourcesCompat.getDrawable(
-                                            resources, background, null
-                                        )!!,
-                                        textColor = textColor
-                                    )
-                                }, onDateClick = (taskContainerViewModel::onNewDateIsSelected)
-                            )
-                            binding.dailyDateTabList.adapter = tabAdapter
-                        } else {
-                            adapter.updateListRange(dailyDatesDataContext.dateRange.getDateRangeChange())
-                        }
+
+                                    date.isEqual(LocalDate.now()) -> {
+                                        background =
+                                            R.drawable.task_tracker_today_date_tab_background
+                                        textColor =
+                                            R.color.task_tracker_today_date_tab_text_color
+                                    }
+
+                                    else -> {
+                                        background = R.drawable.task_tracker_date_tab_background
+                                        textColor = R.color.black
+                                    }
+                                }
+                                TabPropertyValues(
+                                    formattedText = date.format(dateTimeFormatter),
+                                    background = ResourcesCompat.getDrawable(
+                                        resources, background, null
+                                    )!!,
+                                    textColor = textColor
+                                )
+                            },
+                            onDateClick = (taskContainerViewModel::onNewDateIsSelected)
+                        )
+                        binding.dailyDateTabList.adapter = tabAdapter
+                    } else {
+                        adapter.updateListRange(dailyDatesDataContext.dateRange.getDateRangeChange())
                     }
+                }
             }
         }
     }
@@ -223,15 +230,19 @@ class DailyRepresentationTasksFragment : Fragment() {
                         val currentSelectedPos =
                             dailyDatesDataContext.dateSelectionChangedArgs.currentSelectedPos
 
-                        if (dailyDatesDataContext.dateSelectionChangedArgs.previousSelectedPos < 0) {
-                            val p =
-                                dailyDatesDataContext.dateSelectionChangedArgs.previousSelectedPos
-                            val c =
-                                dailyDatesDataContext.dateSelectionChangedArgs.currentSelectedPos
-                            instantScroll(p, c)
-                        }
-                        selectNewDateTab(dailyDatesDataContext)
+                        if (currentSelectedPos == currentSelectedDateTabPosition) return@collect
+
+                        val previousSelectedPos =
+                            dailyDatesDataContext.dateSelectionChangedArgs.previousSelectedPos
+
                         binding.dailyTaskRepresentationViewPager.currentItem = currentSelectedPos
+
+                        if (previousSelectedPos < 0) {
+                            instantScroll(previousSelectedPos, currentSelectedPos)
+                        } else {
+                            selectNewDateTab(dailyDatesDataContext)
+                        }
+                        currentSelectedDateTabPosition = currentSelectedPos
                     }
             }
         }
@@ -330,7 +341,7 @@ class DailyRepresentationTasksFragment : Fragment() {
     override fun onDestroyView() {
         super.onDestroyView()
         binding.dailyDateTabList.removeOnLayoutChangeListener(datesTabsLayoutChangeListener)
-        //      binding.dailyTaskRepresentationViewPager.unregisterOnPageChangeCallback(onPageChangeListener)
+        binding.dailyTaskRepresentationViewPager.unregisterOnPageChangeCallback(onPageChangeListener)
         _binding = null
         tabAdapter = null
     }

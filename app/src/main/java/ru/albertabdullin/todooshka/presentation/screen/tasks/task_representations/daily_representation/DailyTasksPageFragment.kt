@@ -1,6 +1,7 @@
 package ru.albertabdullin.todooshka.presentation.screen.tasks.task_representations.daily_representation
 
 import android.os.Bundle
+import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -42,8 +43,6 @@ class DailyTasksPageFragment : Fragment() {
         ownerProducer = { requireParentFragment().requireParentFragment() }
     )
 
-    private var tasksListTopPadding: Int = 0
-
     companion object {
 
         fun getInstance(date: LocalDate): DailyTasksPageFragment {
@@ -54,8 +53,6 @@ class DailyTasksPageFragment : Fragment() {
                 arguments = args
             }
         }
-
-        private const val TASKS_LIST_TOP_PADDING_KEY: String = "TASKS_LIST_TOP_PADDING_KEY"
 
         private const val DATE_KEY: String = "DATE_KEY"
     }
@@ -69,7 +66,6 @@ class DailyTasksPageFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        tasksListTopPadding = savedInstanceState?.getInt(TASKS_LIST_TOP_PADDING_KEY) ?: 0
         setupTasksList()
         subscribeToState()
         subscribeToSaveTasksResult()
@@ -117,14 +113,15 @@ class DailyTasksPageFragment : Fragment() {
             viewLifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 taskContainerViewModel.dateTabBottomCoordinate.filter { it > 0 }
                     .collect { dateTabBottomCoordinate ->
-                        if (tasksListTopPadding == 0) {
-                            val location = IntArray(2)
-                            binding.tasksList.getLocationInWindow(location)
-                            tasksListTopPadding = (dateTabBottomCoordinate - location[1])
-                        }
-                        binding.tasksList.updatePadding(top = 100)
-                        binding.tasksList.doOnNextLayout { tasksList ->
-                            tasksList.visibility = View.VISIBLE
+                        val location = IntArray(2)
+                        binding.tasksList.getLocationInWindow(location)
+                        val tasksListTopPadding = (dateTabBottomCoordinate - location[1])
+                        if (binding.tasksList.paddingTop != tasksListTopPadding) {
+                            binding.tasksList.updatePadding(top = tasksListTopPadding)
+                            binding.tasksList.doOnNextLayout { tasksList ->
+                                tasksList.visibility = View.VISIBLE
+                                taskContainerViewModel.dateTabBottomCoordinateIsReceived()
+                            }
                         }
                     }
             }
@@ -156,11 +153,6 @@ class DailyTasksPageFragment : Fragment() {
                     }
             }
         }
-    }
-
-    override fun onSaveInstanceState(outState: Bundle) {
-        outState.putInt(TASKS_LIST_TOP_PADDING_KEY, tasksListTopPadding)
-        super.onSaveInstanceState(outState)
     }
 
     override fun onDestroyView() {
