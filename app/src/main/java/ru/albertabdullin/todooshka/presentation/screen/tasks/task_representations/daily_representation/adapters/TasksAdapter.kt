@@ -3,20 +3,18 @@ package ru.albertabdullin.todooshka.presentation.screen.tasks.task_representatio
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.view.Window
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import ru.albertabdullin.todooshka.databinding.SimpleTaskFormItemBinding
-import ru.albertabdullin.todooshka.presentation.model.TaskUi
+import ru.albertabdullin.todooshka.presentation.screen.tasks.model.TaskUi
 
 
 class TasksAdapter(
-    private val onSettingsClick: (TaskUi) -> Unit,
-    private val onSubmitTask: (Int, String, String) -> Unit,
-    private val onDeleteTask: (Int, String) -> Unit,
-    private val onTaskDescriptionChanged: (Int, String) -> Unit,
-    private val onFocusAtTaskDescription: (View) -> Unit,
-    private val isActiveTask: (TaskUi) -> Boolean
+    private val taskEventListener: TaskEventListener,
+    private val isActiveTask: (TaskUi) -> Boolean,
+    private val windowProvider: () -> Window
 ) : ListAdapter<TaskUi, TasksAdapter.TaskViewHolder>(TaskDiffCallback) {
 
     private val simpleTaskViewType = 0
@@ -68,27 +66,27 @@ class TasksAdapter(
         TaskViewHolder(binding.root) {
         override fun bind(task: TaskUi) {
             binding.simpleTaskForm.init(task)
-            binding.simpleTaskForm.onRequestFocusAtTaskDescription = { view ->
-                onFocusAtTaskDescription.invoke(view)
+            binding.simpleTaskForm.onRequestFocusAtTaskDescription = { hasFocus ->
+                taskEventListener.onFocusChangeListener(task.id, hasFocus)
+            }
+            binding.simpleTaskForm.onEditTextClickListener = {
+                taskEventListener.onEditTextClickListener(task.id)
             }
             binding.simpleTaskForm.setOnSettingsButtonClickListener {
-                onSettingsClick(task)
+                taskEventListener.onSettingsClick(task)
             }
             binding.simpleTaskForm.onSubmitTask =
                 { submittedTaskDescriptionPart1, submittedTaskDescriptionPart2 ->
-                    onSubmitTask(
+                    taskEventListener.onSubmitTask(
                         task.id, submittedTaskDescriptionPart1, submittedTaskDescriptionPart2
                     )
                 }
-            binding.simpleTaskForm.onDeleteTaskClick = { onDeleteTask(task.id, it) }
+            binding.simpleTaskForm.onDeleteTaskClick =
+                { taskEventListener.onDeleteTask(task.id, it) }
             binding.simpleTaskForm.onTextChanged =
-                { text -> onTaskDescriptionChanged(task.id, text) }
+                { text -> taskEventListener.onTaskDescriptionChanged(task.id, text) }
             if (isActiveTask(task)) {
-                binding.simpleTaskForm.setDescriptionFocus(true)
-                binding.simpleTaskForm.requestFocusOnTask(task.selectionPosition)
-            } else {
-                binding.simpleTaskForm.setDescriptionFocus(false)
-                binding.simpleTaskForm.clearFocusOnTask()
+                binding.simpleTaskForm.requestFocusOnTask(task.selectionPosition, windowProvider())
             }
         }
     }
@@ -117,4 +115,18 @@ class TasksAdapter(
             ) TextChangedPayload else null
         }
     }
+}
+
+interface TaskEventListener {
+    fun onSettingsClick(taskUid: TaskUi)
+    fun onSubmitTask(
+        taskId: Int,
+        submittedTaskDescriptionPart1: String,
+        submittedTaskDescriptionPart2: String
+    )
+
+    fun onDeleteTask(taskId: Int, taskDescription: String)
+    fun onTaskDescriptionChanged(taskId: Int, taskDescription: String)
+    fun onEditTextClickListener(taskId: Int)
+    fun onFocusChangeListener(taskId: Int, hasFocus: Boolean)
 }

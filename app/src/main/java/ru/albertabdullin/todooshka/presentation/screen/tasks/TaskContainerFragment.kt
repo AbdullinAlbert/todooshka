@@ -24,11 +24,11 @@ import ru.albertabdullin.todooshka.databinding.TaskContainerBinding
 import ru.albertabdullin.todooshka.presentation.dialog.datepicker.DatePickerFactory
 import ru.albertabdullin.todooshka.presentation.dialog.datepicker.model.AvailableDateRange
 import ru.albertabdullin.todooshka.presentation.extensions.diContainer
+import ru.albertabdullin.todooshka.presentation.screen.tasks.state.RepresentationTaskTrackerMode
+import ru.albertabdullin.todooshka.presentation.screen.tasks.state.TaskTrackerWorkMode
 import ru.albertabdullin.todooshka.presentation.screen.tasks.task_representations.daily_representation.DailyRepresentationTasksFragment
 import ru.albertabdullin.todooshka.presentation.screen.tasks.task_representations.weekly_representation.WeeklyRepresentationTasksFragment
-import ru.albertabdullin.todooshka.presentation.screen.tasks.viewmodel.RepresentationTaskTrackerMode
 import ru.albertabdullin.todooshka.presentation.screen.tasks.viewmodel.TaskContainerViewModel
-import ru.albertabdullin.todooshka.presentation.screen.tasks.viewmodel.TaskTrackerWorkMode
 import java.time.Instant
 import java.time.ZoneOffset
 

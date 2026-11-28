@@ -1,4 +1,4 @@
-package ru.albertabdullin.todooshka.presentation.model
+package ru.albertabdullin.todooshka.presentation.screen.tasks.model
 
 import java.time.LocalDate
 

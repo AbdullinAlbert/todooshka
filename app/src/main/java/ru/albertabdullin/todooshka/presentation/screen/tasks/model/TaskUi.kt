@@ -1,4 +1,4 @@
-package ru.albertabdullin.todooshka.presentation.model
+package ru.albertabdullin.todooshka.presentation.screen.tasks.model
 
 import java.time.LocalDate
 
@@ -12,6 +12,7 @@ data class TaskUi(
     val sort: Int,
     val selectionPosition: Int,
     val subtasks: List<SubtaskUi>,
+    val focusable: Boolean
 ) {
     val isGroupTask: Boolean
         get() = subtasks.isNotEmpty()
@@ -29,6 +30,7 @@ data class TaskUi(
                 description = "",
                 sort = 0,
                 selectionPosition = 0,
+                focusable = false,
                 subtasks = emptyList()
             )
         }

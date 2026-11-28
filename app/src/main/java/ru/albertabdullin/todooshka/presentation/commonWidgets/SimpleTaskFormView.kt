@@ -8,17 +8,16 @@ import android.text.Editable
 import android.text.TextWatcher
 import android.util.AttributeSet
 import android.view.LayoutInflater
-import android.view.View
+import android.view.Window
 import android.widget.FrameLayout
 import androidx.appcompat.widget.AppCompatImageView
 import androidx.core.animation.doOnEnd
 import androidx.core.content.ContextCompat
-import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import com.google.android.material.checkbox.MaterialCheckBox
 import ru.albertabdullin.todooshka.R
-import ru.albertabdullin.todooshka.presentation.model.TaskUi
+import ru.albertabdullin.todooshka.presentation.screen.tasks.model.TaskUi
 
 class SimpleTaskFormView @JvmOverloads constructor(
     context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
@@ -30,7 +29,9 @@ class SimpleTaskFormView @JvmOverloads constructor(
 
     var onTextChanged: ((String) -> Unit)? = null
 
-    var onRequestFocusAtTaskDescription: ((View) -> Unit)? = null
+    var onRequestFocusAtTaskDescription: ((Boolean) -> Unit)? = null
+
+    var onEditTextClickListener: (() -> Unit)? = null
 
     private var _taskDescriptionEditText: TaskEditText? = null
     private val taskDescriptionEditText: TaskEditText
@@ -77,10 +78,11 @@ class SimpleTaskFormView @JvmOverloads constructor(
             onSubmitTask?.invoke(part1, part2)
         }
 
+        taskDescriptionEditText.onFocusChangeListener =
+            OnFocusChangeListener { _, hasFocus -> onRequestFocusAtTaskDescription?.invoke(hasFocus) }
+
         taskDescriptionEditText.setOnClickListener {
-            it.isFocusableInTouchMode = true
-            val r= it.requestFocus()
-            if (r) onRequestFocusAtTaskDescription?.invoke(it)
+            onEditTextClickListener?.invoke()
         }
 
         taskDescriptionEditText.onDeleteTask = { deletedTaskDescription ->
@@ -92,10 +94,6 @@ class SimpleTaskFormView @JvmOverloads constructor(
         checkbox.setOnCheckedChangeListener { _, _ ->
             updateTaskFormState()
         }
-    }
-
-    fun setDescriptionFocus(hasFocus: Boolean) {
-        taskDescriptionEditText.focusable = if (hasFocus) FOCUSABLE else NOT_FOCUSABLE
     }
 
     private fun updateTaskFormState() {
@@ -127,13 +125,14 @@ class SimpleTaskFormView @JvmOverloads constructor(
         }
     }
 
-    fun requestFocusOnTask(selectionPosition: Int) {
-        taskDescriptionEditText.requestFocus()
-        taskDescriptionEditText.setSelection(selectionPosition)
-    }
-
-    fun clearFocusOnTask() {
-        taskDescriptionEditText.clearFocus()
+    fun requestFocusOnTask(selectionPosition: Int, window: Window) {
+        if (taskDescriptionEditText.requestFocus()) {
+            taskDescriptionEditText.setSelection(selectionPosition)
+            WindowCompat.getInsetsController(
+                window,
+                taskDescriptionEditText
+            ).show(WindowInsetsCompat.Type.ime())
+        }
     }
 
     fun setOnSettingsButtonClickListener(clickListener: () -> Unit) {
@@ -180,8 +179,8 @@ class SimpleTaskFormView @JvmOverloads constructor(
             iconColorAnimator.start()
 
             view.animate().scaleX(0.7f).scaleY(0.7f).setDuration(200).withEndAction {
-                    view.animate().scaleY(1f).scaleX(1f).setDuration(200).start()
-                }.start()
+                view.animate().scaleY(1f).scaleX(1f).setDuration(200).start()
+            }.start()
 
             clickListener()
         }

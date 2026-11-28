@@ -22,14 +22,14 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import ru.albertabdullin.todooshka.R
 import ru.albertabdullin.todooshka.databinding.DailyRepresentationTaskFragmentBinding
-import ru.albertabdullin.todooshka.presentation.model.TabPropertyValues
+import ru.albertabdullin.todooshka.presentation.screen.tasks.value_object.TabPropertyValues
 import ru.albertabdullin.todooshka.presentation.screen.tasks.date_tab_scroll.CenteredDateTabSmoothScroller
+import ru.albertabdullin.todooshka.presentation.screen.tasks.state.DailyDatesDataContextState
+import ru.albertabdullin.todooshka.presentation.screen.tasks.state.TaskTrackerWorkMode
 import ru.albertabdullin.todooshka.presentation.screen.tasks.task_representations.daily_representation.adapters.DailyTasksPageViewPagerAdapter
 import ru.albertabdullin.todooshka.presentation.screen.tasks.task_representations.daily_representation.adapters.RecyclerViewDailyAdapter
 import ru.albertabdullin.todooshka.presentation.screen.tasks.task_representations.daily_representation.adapters.extensions.updateListRange
-import ru.albertabdullin.todooshka.presentation.screen.tasks.viewmodel.DailyDatesDataContext
 import ru.albertabdullin.todooshka.presentation.screen.tasks.viewmodel.TaskContainerViewModel
-import ru.albertabdullin.todooshka.presentation.screen.tasks.viewmodel.TaskTrackerWorkMode
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -142,7 +142,7 @@ class DailyRepresentationTasksFragment : Fragment() {
     private fun setupViewPager() {
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                taskContainerViewModel.dailyDatesDataContext.collect { dailyDatesDataContext ->
+                taskContainerViewModel.dailyDatesDataContextState.collect { dailyDatesDataContext ->
                     Log.d(DailyRepresentationTasksFragment::class.simpleName, "setupViewPager")
 
                     val viewPagerAdapter = binding.dailyTaskRepresentationViewPager.adapter
@@ -173,7 +173,7 @@ class DailyRepresentationTasksFragment : Fragment() {
     private fun setupTabAdapter() {
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                taskContainerViewModel.dailyDatesDataContext.collect { dailyDatesDataContext ->
+                taskContainerViewModel.dailyDatesDataContextState.collect { dailyDatesDataContext ->
                     Log.d(DailyRepresentationTasksFragment::class.simpleName, "setupTabAdapter")
                     val adapter = tabAdapter
                     if (adapter == null) {
@@ -224,7 +224,7 @@ class DailyRepresentationTasksFragment : Fragment() {
     private fun subscribeToSelectedDate() {
         viewLifecycleOwner.lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.RESUMED) {
-                taskContainerViewModel.dailyDatesDataContext
+                taskContainerViewModel.dailyDatesDataContextState
                     .filter { !it.dateSelectionChangedArgs.isDefault }
                     .collect { dailyDatesDataContext ->
                         val currentSelectedPos =
@@ -248,15 +248,15 @@ class DailyRepresentationTasksFragment : Fragment() {
         }
     }
 
-    private fun selectNewDateTab(dailyDatesDataContext: DailyDatesDataContext) {
+    private fun selectNewDateTab(dailyDatesDataContextState: DailyDatesDataContextState) {
         if (tabAdapter == null) return
         val layoutManager = binding.dailyDateTabList.layoutManager as? LinearLayoutManager ?: return
-        val previousSelectedPos = dailyDatesDataContext.dateSelectionChangedArgs.previousSelectedPos
-        val currentSelectedPos = dailyDatesDataContext.dateSelectionChangedArgs.currentSelectedPos
+        val previousSelectedPos = dailyDatesDataContextState.dateSelectionChangedArgs.previousSelectedPos
+        val currentSelectedPos = dailyDatesDataContextState.dateSelectionChangedArgs.currentSelectedPos
         val previousSelectedTab = layoutManager.findViewByPosition(previousSelectedPos)
         val currentSelectedTab = layoutManager.findViewByPosition(currentSelectedPos)
         //если предыдущий выбранный таб виден и новый выбранный таб рядом
-        val res = isNewSelectedTabNear(dailyDatesDataContext)
+        val res = isNewSelectedTabNear(dailyDatesDataContextState)
         if ((previousSelectedTab != null && res) || currentSelectedTab != null) {
             smoothScroll(previousSelectedPos, currentSelectedPos)
         } else {
@@ -265,10 +265,10 @@ class DailyRepresentationTasksFragment : Fragment() {
 
     }
 
-    private fun isNewSelectedTabNear(dailyDatesDataContext: DailyDatesDataContext): Boolean {
-        val previousSelectedPos = dailyDatesDataContext.dateSelectionChangedArgs.previousSelectedPos
-        val currentSelectedPos = dailyDatesDataContext.dateSelectionChangedArgs.currentSelectedPos
-        val dailyDateRange = dailyDatesDataContext.dateRange
+    private fun isNewSelectedTabNear(dailyDatesDataContextState: DailyDatesDataContextState): Boolean {
+        val previousSelectedPos = dailyDatesDataContextState.dateSelectionChangedArgs.previousSelectedPos
+        val currentSelectedPos = dailyDatesDataContextState.dateSelectionChangedArgs.currentSelectedPos
+        val dailyDateRange = dailyDatesDataContextState.dateRange
         var calculatedWidth = 0
         val helperView = LayoutInflater.from(requireContext())
             .inflate(R.layout.task_tracker_daily_date_tab, binding.dailyDateTabList, false)

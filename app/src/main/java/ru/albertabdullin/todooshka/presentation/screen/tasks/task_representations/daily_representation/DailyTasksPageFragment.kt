@@ -4,8 +4,6 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import androidx.core.view.WindowCompat
-import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.doOnNextLayout
 import androidx.core.view.updatePadding
 import androidx.fragment.app.Fragment
@@ -15,10 +13,13 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import ru.albertabdullin.todooshka.databinding.DailyRepresentationPageFragmentBinding
 import ru.albertabdullin.todooshka.presentation.extensions.diContainer
 import ru.albertabdullin.todooshka.presentation.screen.mainScreenContainer.MainActivityViewModel
+import ru.albertabdullin.todooshka.presentation.screen.tasks.model.TaskUi
+import ru.albertabdullin.todooshka.presentation.screen.tasks.task_representations.daily_representation.adapters.TaskEventListener
 import ru.albertabdullin.todooshka.presentation.screen.tasks.task_representations.daily_representation.adapters.TasksAdapter
 import ru.albertabdullin.todooshka.presentation.screen.tasks.viewmodel.BackButtonIsClicked
 import ru.albertabdullin.todooshka.presentation.screen.tasks.viewmodel.DailyTasksPageViewModel
@@ -78,23 +79,61 @@ class DailyTasksPageFragment : Fragment() {
         subscribeToDateTabBottomCoordinate()
         subscribeToBottomNavigationTopCoordinate()
         subscribeToAppBarItemMenuClicks()
+        subscribeOnTaskTrackerWorkMode()
+    }
+
+    private fun subscribeOnTaskTrackerWorkMode() {
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                taskContainerViewModel.taskTrackerMode
+                    .map { it.taskTrackerWorkMode }
+                    .collect {
+                        dailyTasksPageViewModel.onTaskWorkModeChange(it)
+                    }
+            }
+        }
     }
 
     private fun setupTasksList() {
         tasksAdapter = TasksAdapter(
-            onSettingsClick = { task -> },
-            //    onFocusAtTaskDescription = taskContainerViewModel::onTaskDescriptionFocus,
-            onFocusAtTaskDescription = { view ->
-                WindowCompat.getInsetsController(
-                    requireActivity().window,
-                    view
-                ).show(WindowInsetsCompat.Type.ime())
-                taskContainerViewModel.onTaskDescriptionFocus(true)
+            taskEventListener = object : TaskEventListener {
+                override fun onSettingsClick(taskUid: TaskUi) {}
+
+                override fun onSubmitTask(
+                    taskId: Int,
+                    submittedTaskDescriptionPart1: String,
+                    submittedTaskDescriptionPart2: String
+                ) {
+                    dailyTasksPageViewModel.onTaskSubmitted(
+                        taskId,
+                        submittedTaskDescriptionPart1,
+                        submittedTaskDescriptionPart2
+                    )
+                }
+
+                override fun onDeleteTask(taskId: Int, taskDescription: String) {
+                    dailyTasksPageViewModel.onTaskDeleted(taskId, taskDescription)
+                }
+
+                override fun onTaskDescriptionChanged(taskId: Int, taskDescription: String) {
+                    dailyTasksPageViewModel.onTaskDescriptionChanged(taskId, taskDescription)
+                }
+
+                override fun onEditTextClickListener(taskId: Int) {
+                    dailyTasksPageViewModel.onClickAtTask(taskId)
+                    taskContainerViewModel.onClickAtTask()
+                }
+
+                override fun onFocusChangeListener(taskId: Int, hasFocus: Boolean) {
+                    dailyTasksPageViewModel.onFocusChangeListener(
+                        taskId,
+                        hasFocus,
+                        taskContainerViewModel.taskTrackerMode.value.taskTrackerWorkMode
+                    )
+                }
             },
-            onSubmitTask = dailyTasksPageViewModel::onTaskSubmitted,
-            onTaskDescriptionChanged = dailyTasksPageViewModel::onTaskDescriptionChanged,
-            onDeleteTask = dailyTasksPageViewModel::onTaskDeleted,
-            isActiveTask = dailyTasksPageViewModel::isActiveTask
+            isActiveTask = dailyTasksPageViewModel::isActiveTask,
+            windowProvider = requireActivity()::getWindow
         )
         binding.tasksList.adapter = tasksAdapter
         binding.tasksList.layoutManager =

@@ -20,8 +20,9 @@ import ru.albertabdullin.todooshka.domain.useCase.SaveTaskResultSaved
 import ru.albertabdullin.todooshka.domain.useCase.TaskAdded
 import ru.albertabdullin.todooshka.domain.useCase.TaskDeleted
 import ru.albertabdullin.todooshka.domain.useCase.TasksUseCase
-import ru.albertabdullin.todooshka.presentation.model.SubtaskUi
-import ru.albertabdullin.todooshka.presentation.model.TaskUi
+import ru.albertabdullin.todooshka.presentation.screen.tasks.model.SubtaskUi
+import ru.albertabdullin.todooshka.presentation.screen.tasks.model.TaskUi
+import ru.albertabdullin.todooshka.presentation.screen.tasks.state.TaskTrackerWorkMode
 import java.time.LocalDate
 
 class DailyTasksPageViewModel(
@@ -47,6 +48,30 @@ class DailyTasksPageViewModel(
                     dbSnapshotTasks = domainTasks
                     _tasksList.emit(createNewTaskUiList(newDomainTaskList = domainTasks))
                 }
+        }
+    }
+
+    fun onClickAtTask(taskId: Int) {
+        activeTaskId = taskId
+    }
+
+    fun onTaskWorkModeChange(taskTrackerWorkMode: TaskTrackerWorkMode) {
+        viewModelScope.launch {
+            val isFocusableList = _tasksList.value.any { it.focusable }
+            when (taskTrackerWorkMode) {
+                TaskTrackerWorkMode.READ -> {
+                    if (!isFocusableList) return@launch
+                    val nonFocusableTaskList = _tasksList.value.map { it.copy(focusable = false) }
+                    activeTaskId = defaultActiveTaskId
+                    _tasksList.emit(nonFocusableTaskList)
+                }
+                TaskTrackerWorkMode.EDIT -> {
+                    if (isFocusableList) return@launch
+                    val focusableTaskList = _tasksList.value.map { it.copy(focusable = true) }
+                    _tasksList.emit(focusableTaskList)
+                }
+                TaskTrackerWorkMode.SEARCH -> Unit
+            }
         }
     }
 
@@ -94,6 +119,11 @@ class DailyTasksPageViewModel(
 
             else -> Unit
         }
+    }
+
+    fun onFocusChangeListener(taskId: Int, hasFocus: Boolean, workMode: TaskTrackerWorkMode) {
+        if (workMode == TaskTrackerWorkMode.READ) return
+        if (hasFocus) activeTaskId = taskId
     }
 
     fun onTaskDeleted(taskId: Int, taskDescription: String) {
@@ -146,13 +176,16 @@ class DailyTasksPageViewModel(
         selectionPos: Int = -1,
         newDomainTaskList: List<Task>
     ): List<TaskUi> {
-        val helperMap = _tasksList.value.associate { it.id to it.descriptionVersion }
+        val helperMapForDescriptionVersion = _tasksList.value.associate { it.id to it.descriptionVersion }
+        val hasFocus = _tasksList.value.any { it.focusable }
         val newTaskUiList = newDomainTaskList.map {
-            val updateDescriptionVersion = helperMap.getOrDefault(it.id, 0) + 1
+            val updateDescriptionVersion = helperMapForDescriptionVersion.getOrDefault(it.id, 0) + 1
             val selectionPos = if (selectionPos < 0) 0
             else if (it.id == activeTaskId) selectionPos else 0
             it.toUi(
-                selectionPos = selectionPos, updateDescriptionVersion = updateDescriptionVersion
+                selectionPos = selectionPos,
+                updateDescriptionVersion = updateDescriptionVersion,
+                isFocusable = hasFocus
             )
         }.toMutableList()
         if (newTaskUiList.isEmpty()) newTaskUiList.add(TaskUi.empty(dateForPage))
@@ -160,7 +193,9 @@ class DailyTasksPageViewModel(
     }
 
     private fun Task.toUi(
-        selectionPos: Int = 0, updateDescriptionVersion: Int = 0
+        selectionPos: Int = 0,
+        updateDescriptionVersion: Int = 0,
+        isFocusable: Boolean
     ): TaskUi {
         return TaskUi(
             id = id,
@@ -171,7 +206,9 @@ class DailyTasksPageViewModel(
             sort = sort,
             descriptionVersion = updateDescriptionVersion,
             selectionPosition = selectionPos,
-            subtasks = subtasks.map { it.toUi(updateDescriptionVersion = updateDescriptionVersion) })
+            subtasks = subtasks.map { it.toUi(updateDescriptionVersion = updateDescriptionVersion) },
+            focusable = isFocusable
+        )
     }
 
     private fun Subtask.toUi(

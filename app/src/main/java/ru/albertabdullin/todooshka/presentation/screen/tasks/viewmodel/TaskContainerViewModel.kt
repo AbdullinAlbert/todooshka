@@ -15,9 +15,11 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
-import ru.albertabdullin.todooshka.domain.date_operations.DailyDateRange
 import ru.albertabdullin.todooshka.domain.date_operations.LAST_AVAILABLE_DATE
 import ru.albertabdullin.todooshka.domain.useCase.TasksUseCase
+import ru.albertabdullin.todooshka.presentation.screen.tasks.state.DailyDatesDataContextState
+import ru.albertabdullin.todooshka.presentation.screen.tasks.state.TaskTrackerMode
+import ru.albertabdullin.todooshka.presentation.screen.tasks.state.TaskTrackerWorkMode
 import ru.albertabdullin.todooshka.presentation.screen.tasks.value_object.DatePickerArgs
 import ru.albertabdullin.todooshka.presentation.screen.tasks.value_object.DateSelectionChangedArgs
 import java.time.LocalDate
@@ -28,9 +30,9 @@ class TaskContainerViewModel(
     private val savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
-    private val _dailyDatesDataContext = MutableStateFlow(DailyDatesDataContext())
-    val dailyDatesDataContext: Flow<DailyDatesDataContext> =
-        _dailyDatesDataContext.filter { !it.isDefault }
+    private val _dailyDatesDataContextState = MutableStateFlow(DailyDatesDataContextState())
+    val dailyDatesDataContextState: Flow<DailyDatesDataContextState> =
+        _dailyDatesDataContextState.filter { !it.isDefault }
 
     private val _taskTrackerMode = MutableStateFlow(TaskTrackerMode())
     val taskTrackerMode: StateFlow<TaskTrackerMode> = _taskTrackerMode
@@ -76,18 +78,19 @@ class TaskContainerViewModel(
             tasksUseCase
                 .getTasksDateLeftBound()
                 .collect { firstDateBound ->
-                    val previousFirstDate = _dailyDatesDataContext.value.dateRange.currentFirstDate
-                    val newDateRange = _dailyDatesDataContext.value.dateRange.copy(
+                    val previousFirstDate =
+                        _dailyDatesDataContextState.value.dateRange.currentFirstDate
+                    val newDateRange = _dailyDatesDataContextState.value.dateRange.copy(
                         previousFirstDate = previousFirstDate,
                         currentFirstDate = firstDateBound
                     )
                     val currentPosition = newDateRange.positionOf(selectedDateEpochDay)
                     val newDateSelectionChangedArgs =
-                        _dailyDatesDataContext.value.dateSelectionChangedArgs.copy(
+                        _dailyDatesDataContextState.value.dateSelectionChangedArgs.copy(
                             currentSelectedPos = currentPosition
                         )
-                    _dailyDatesDataContext.emit(
-                        _dailyDatesDataContext.value.copy(
+                    _dailyDatesDataContextState.emit(
+                        _dailyDatesDataContextState.value.copy(
                             dateRange = newDateRange,
                             dateSelectionChangedArgs = newDateSelectionChangedArgs
                         )
@@ -105,18 +108,18 @@ class TaskContainerViewModel(
     fun onNewDateIsSelected(selectedDate: LocalDate) {
         val (previousPos, currentPos) = updateSelectedDate(selectedDate) ?: return
         viewModelScope.launch {
-            val newValue = _dailyDatesDataContext.value.copy(
+            val newValue = _dailyDatesDataContextState.value.copy(
                 dateSelectionChangedArgs = DateSelectionChangedArgs(
                     previousPos,
                     currentPos,
                 )
             )
-            _dailyDatesDataContext.emit(newValue)
+            _dailyDatesDataContextState.emit(newValue)
         }
     }
 
     fun onNewPageIsSelected(newPagePosition: Int) {
-        onNewDateIsSelected(_dailyDatesDataContext.value.dateRange.dateAt(newPagePosition))
+        onNewDateIsSelected(_dailyDatesDataContextState.value.dateRange.dateAt(newPagePosition))
     }
 
 
@@ -126,8 +129,8 @@ class TaskContainerViewModel(
         val currentSelectedDayEpoch = selectedDate.toEpochDay()
         savedStateHandle[SELECTED_DATE_KEY] = currentSelectedDayEpoch
         return Pair(
-            _dailyDatesDataContext.value.dateRange.positionOf(previousSelectedDayEpoch),
-            _dailyDatesDataContext.value.dateRange.positionOf(currentSelectedDayEpoch)
+            _dailyDatesDataContextState.value.dateRange.positionOf(previousSelectedDayEpoch),
+            _dailyDatesDataContextState.value.dateRange.positionOf(currentSelectedDayEpoch)
         )
     }
 
@@ -140,7 +143,7 @@ class TaskContainerViewModel(
         viewModelScope.launch {
             _openCalendarEvent.emit(
                 DatePickerArgs(
-                    firstDate = _dailyDatesDataContext.value.dateRange.currentFirstDate,
+                    firstDate = _dailyDatesDataContextState.value.dateRange.currentFirstDate,
                     lastDate = LAST_AVAILABLE_DATE,
                     selectedDate = LocalDate.ofEpochDay(selectedDateEpochDay)
                 )
@@ -177,13 +180,11 @@ class TaskContainerViewModel(
         }
     }
 
-    fun onTaskDescriptionFocus(hasFocus: Boolean) {
-        if (hasFocus) {
-            viewModelScope.launch {
-                _taskTrackerMode.emit(
-                    _taskTrackerMode.value.copy(taskTrackerWorkMode = TaskTrackerWorkMode.EDIT)
-                )
-            }
+    fun onClickAtTask() {
+        viewModelScope.launch {
+            _taskTrackerMode.emit(
+                _taskTrackerMode.value.copy(taskTrackerWorkMode = TaskTrackerWorkMode.EDIT)
+            )
         }
     }
 
@@ -202,34 +203,6 @@ class TaskContainerViewModel(
         }
     }
 
-}
-
-enum class TaskTrackerWorkMode {
-    READ, EDIT, SEARCH,
-}
-
-enum class RepresentationTaskTrackerMode {
-    DAILY, WEEKLY;
-
-    fun inverse(): RepresentationTaskTrackerMode {
-        return when (this) {
-            DAILY -> WEEKLY
-            WEEKLY -> DAILY
-        }
-    }
-}
-
-data class TaskTrackerMode(
-    val representationTaskTrackerMode: RepresentationTaskTrackerMode = RepresentationTaskTrackerMode.DAILY,
-    val taskTrackerWorkMode: TaskTrackerWorkMode = TaskTrackerWorkMode.READ
-)
-
-data class DailyDatesDataContext(
-    val dateSelectionChangedArgs: DateSelectionChangedArgs = DateSelectionChangedArgs(),
-    val dateRange: DailyDateRange = DailyDateRange()
-) {
-    val isDefault: Boolean
-        get() = dateSelectionChangedArgs.isDefault || dateRange.isDefault
 }
 
 sealed interface AppBarItemMenuEvent
