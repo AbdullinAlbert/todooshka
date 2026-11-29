@@ -25,7 +25,7 @@ data class TaskUi(
         fun empty(): TaskUi {
             return TaskUi(
                 id = 0,
-                origin = Origin.NEW_TASK,
+                origin = Origin.NEW,
                 startOn = LocalDate.now(),
                 durationDays = 1,
                 completedOn = null,
@@ -39,5 +39,5 @@ data class TaskUi(
 }
 
 enum class Origin {
-    NEW_TASK, PERSISTED, VIRTUAL
+    NEW, PERSISTED, VIRTUAL
 }
