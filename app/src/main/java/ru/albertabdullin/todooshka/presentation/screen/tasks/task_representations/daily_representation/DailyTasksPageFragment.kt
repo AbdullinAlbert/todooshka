@@ -131,6 +131,13 @@ class DailyTasksPageFragment : Fragment() {
                     )
                 }
 
+                override fun onCompleteTask(taskId: Int) {
+                    dailyTasksPageViewModel.onTaskCompleted(
+                        taskId,
+                        taskContainerViewModel.taskTrackerMode.value.taskTrackerWorkMode
+                    )
+                }
+
                 override fun onDeleteTask(taskId: Int, taskDescription: String) {
                     dailyTasksPageViewModel.onTaskDeleted(taskId, taskDescription)
                 }

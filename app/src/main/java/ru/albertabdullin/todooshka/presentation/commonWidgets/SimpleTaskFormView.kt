@@ -29,6 +29,8 @@ class SimpleTaskFormView @JvmOverloads constructor(
 
     var onTextChanged: ((String) -> Unit)? = null
 
+    var onCompleteTask: (() -> Unit)? = null
+
     var onRequestFocusAtTaskDescription: ((Boolean) -> Unit)? = null
 
     var onEditTextClickListener: (() -> Unit)? = null
@@ -93,6 +95,7 @@ class SimpleTaskFormView @JvmOverloads constructor(
 
         checkbox.setOnCheckedChangeListener { _, _ ->
             updateTaskFormState()
+            onCompleteTask?.invoke()
         }
     }
 

@@ -69,9 +69,13 @@ class TasksAdapter(
         TaskViewHolder(binding.root) {
         override fun bind(task: TaskUi) {
             binding.simpleTaskForm.init(task)
+            binding.simpleTaskForm.onCompleteTask = {
+                taskEventListener.onCompleteTask(task.id)
+            }
             binding.simpleTaskForm.onRequestFocusAtTaskDescription = { hasFocus ->
                 taskEventListener.onFocusChangeListener(task.id, hasFocus)
             }
+            binding
             binding.simpleTaskForm.onEditTextClickListener = {
                 taskEventListener.onEditTextClickListener(task.id)
             }
@@ -146,6 +150,7 @@ interface TaskEventListener {
         submittedTaskDescriptionPart2: String
     )
 
+    fun onCompleteTask(taskId: Int)
     fun onDeleteTask(taskId: Int, taskDescription: String)
     fun onTaskDescriptionChanged(taskId: Int, taskDescription: String)
     fun onEditTextClickListener(taskId: Int)

@@ -4,6 +4,7 @@ import java.time.LocalDate
 
 data class TaskUi(
     val id: Int,
+    val origin: Origin,
     val startOn: LocalDate,
     val durationDays: Int,
     val completedOn: LocalDate?,
@@ -12,7 +13,7 @@ data class TaskUi(
     val sort: Int,
     val selectionPosition: Int = -1,
     val subtasks: List<SubtaskUi>,
-    val focusable: Boolean
+    val focusable: Boolean,
 ) {
     val isGroupTask: Boolean
         get() = subtasks.isNotEmpty()
@@ -21,10 +22,11 @@ data class TaskUi(
         get() = completedOn != null
 
     companion object {
-        fun empty(startOn: LocalDate): TaskUi {
+        fun empty(): TaskUi {
             return TaskUi(
                 id = 0,
-                startOn = startOn,
+                origin = Origin.NEW_TASK,
+                startOn = LocalDate.now(),
                 durationDays = 1,
                 completedOn = null,
                 description = "",
@@ -36,3 +38,6 @@ data class TaskUi(
     }
 }
 
+enum class Origin {
+    NEW_TASK, PERSISTED, VIRTUAL
+}
