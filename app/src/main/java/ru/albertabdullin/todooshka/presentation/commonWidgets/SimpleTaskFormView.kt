@@ -125,14 +125,24 @@ class SimpleTaskFormView @JvmOverloads constructor(
         }
     }
 
+    fun setFocusableInTouchModeForEditText(isFocusable: Boolean) {
+        taskDescriptionEditText.isFocusableInTouchMode = isFocusable
+    }
+
     fun requestFocusOnTask(selectionPosition: Int, window: Window) {
         if (taskDescriptionEditText.requestFocus()) {
-            taskDescriptionEditText.setSelection(selectionPosition)
+            val selection = if (selectionPosition < 0) taskDescriptionEditText.text?.length ?: 0
+            else selectionPosition
+            taskDescriptionEditText.setSelection(selection)
             WindowCompat.getInsetsController(
                 window,
                 taskDescriptionEditText
             ).show(WindowInsetsCompat.Type.ime())
         }
+    }
+
+    fun clearFocusOnTask() {
+        taskDescriptionEditText.clearFocus()
     }
 
     fun setOnSettingsButtonClickListener(clickListener: () -> Unit) {

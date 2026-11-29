@@ -46,7 +46,12 @@ class DailyTasksPageViewModel(
             tasksUseCase.getTasks(dateForPage)
                 .collect { domainTasks ->
                     dbSnapshotTasks = domainTasks
-                    _tasksList.emit(createNewTaskUiList(newDomainTaskList = domainTasks))
+                    _tasksList.emit(
+                        createNewTaskUiList(
+                            newDomainTaskList = domainTasks,
+                            hasFocus = false
+                        )
+                    )
                 }
         }
     }
@@ -55,23 +60,12 @@ class DailyTasksPageViewModel(
         activeTaskId = taskId
     }
 
-    fun onTaskWorkModeChange(taskTrackerWorkMode: TaskTrackerWorkMode) {
+    fun onTaskWorkEditMode() {
         viewModelScope.launch {
             val isFocusableList = _tasksList.value.any { it.focusable }
-            when (taskTrackerWorkMode) {
-                TaskTrackerWorkMode.READ -> {
-                    if (!isFocusableList) return@launch
-                    val nonFocusableTaskList = _tasksList.value.map { it.copy(focusable = false) }
-                    activeTaskId = defaultActiveTaskId
-                    _tasksList.emit(nonFocusableTaskList)
-                }
-                TaskTrackerWorkMode.EDIT -> {
-                    if (isFocusableList) return@launch
-                    val focusableTaskList = _tasksList.value.map { it.copy(focusable = true) }
-                    _tasksList.emit(focusableTaskList)
-                }
-                TaskTrackerWorkMode.SEARCH -> Unit
-            }
+            if (isFocusableList) return@launch
+            val focusableTaskList = _tasksList.value.map { it.copy(focusable = true) }
+            _tasksList.emit(focusableTaskList)
         }
     }
 
@@ -111,7 +105,11 @@ class DailyTasksPageViewModel(
         when (result) {
             is TaskAdded -> {
                 activeTaskId = result.newTaskId
-                val newTaskUiList = createNewTaskUiList(newDomainTaskList = result.newTasksList)
+                val hasFocus = _tasksList.value.any { it.focusable }
+                val newTaskUiList = createNewTaskUiList(
+                    newDomainTaskList = result.newTasksList,
+                    hasFocus = hasFocus
+                )
                 viewModelScope.launch {
                     _tasksList.emit(newTaskUiList)
                 }
@@ -135,8 +133,11 @@ class DailyTasksPageViewModel(
         when (result) {
             is TaskDeleted -> {
                 activeTaskId = result.activeTaskId
+                val hasFocus = _tasksList.value.any { it.focusable }
                 val newTaskUiList = createNewTaskUiList(
-                    selectionPos = result.selectionPos, newDomainTaskList = result.newTasksList
+                    selectionPos = result.selectionPos,
+                    newDomainTaskList = result.newTasksList,
+                    hasFocus = hasFocus
                 )
                 viewModelScope.launch {
                     _tasksList.emit(newTaskUiList)
@@ -147,7 +148,20 @@ class DailyTasksPageViewModel(
         }
     }
 
-    fun saveTasksButtonIsClicked() {
+    fun onBackButtonIsClicked() {
+        activeTaskId = defaultActiveTaskId
+        viewModelScope.launch {
+            _tasksList.emit(
+                createNewTaskUiList(
+                    newDomainTaskList = dbSnapshotTasks,
+                    hasFocus = false
+                )
+            )
+            _saveTasksResultEvents.emit(TasksSavingSuccess)
+        }
+    }
+
+    fun onSaveTasksButtonIsClicked() {
         activeTaskId = defaultActiveTaskId
         viewModelScope.launch {
             val result = tasksUseCase.saveTasks(
@@ -158,9 +172,16 @@ class DailyTasksPageViewModel(
                 is SaveTaskResultError -> TODO()
                 is SaveTaskResultInvalidData -> TODO()
                 is SaveTaskResultNoChanged -> {
-                    _tasksList.emit(createNewTaskUiList(newDomainTaskList = dbSnapshotTasks))
+                    val hasFocus = _tasksList.value.any { it.focusable }
+                    _tasksList.emit(
+                        createNewTaskUiList(
+                            newDomainTaskList = dbSnapshotTasks,
+                            hasFocus = hasFocus
+                        )
+                    )
                     _saveTasksResultEvents.emit(TasksSavingSuccess)
                 }
+
                 is SaveTaskResultSaved -> _saveTasksResultEvents.emit(TasksSavingSuccess)
             }
         }
@@ -174,13 +195,14 @@ class DailyTasksPageViewModel(
 
     private fun createNewTaskUiList(
         selectionPos: Int = -1,
-        newDomainTaskList: List<Task>
+        newDomainTaskList: List<Task>,
+        hasFocus: Boolean
     ): List<TaskUi> {
-        val helperMapForDescriptionVersion = _tasksList.value.associate { it.id to it.descriptionVersion }
-        val hasFocus = _tasksList.value.any { it.focusable }
+        val helperMapForDescriptionVersion =
+            _tasksList.value.associate { it.id to it.descriptionVersion }
         val newTaskUiList = newDomainTaskList.map {
             val updateDescriptionVersion = helperMapForDescriptionVersion.getOrDefault(it.id, 0) + 1
-            val selectionPos = if (selectionPos < 0) 0
+            val selectionPos = if (selectionPos < 0) selectionPos
             else if (it.id == activeTaskId) selectionPos else 0
             it.toUi(
                 selectionPos = selectionPos,

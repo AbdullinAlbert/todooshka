@@ -4,6 +4,9 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.doOnNextLayout
 import androidx.core.view.updatePadding
 import androidx.fragment.app.Fragment
@@ -19,6 +22,7 @@ import ru.albertabdullin.todooshka.databinding.DailyRepresentationPageFragmentBi
 import ru.albertabdullin.todooshka.presentation.extensions.diContainer
 import ru.albertabdullin.todooshka.presentation.screen.mainScreenContainer.MainActivityViewModel
 import ru.albertabdullin.todooshka.presentation.screen.tasks.model.TaskUi
+import ru.albertabdullin.todooshka.presentation.screen.tasks.state.TaskTrackerWorkMode
 import ru.albertabdullin.todooshka.presentation.screen.tasks.task_representations.daily_representation.adapters.TaskEventListener
 import ru.albertabdullin.todooshka.presentation.screen.tasks.task_representations.daily_representation.adapters.TasksAdapter
 import ru.albertabdullin.todooshka.presentation.screen.tasks.viewmodel.BackButtonIsClicked
@@ -74,7 +78,7 @@ class DailyTasksPageFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         setupTasksList()
-        subscribeToState()
+        subscribeToTaskList()
         subscribeToSaveTasksResult()
         subscribeToDateTabBottomCoordinate()
         subscribeToBottomNavigationTopCoordinate()
@@ -88,10 +92,26 @@ class DailyTasksPageFragment : Fragment() {
                 taskContainerViewModel.taskTrackerMode
                     .map { it.taskTrackerWorkMode }
                     .collect {
-                        dailyTasksPageViewModel.onTaskWorkModeChange(it)
+                        when (it) {
+                            TaskTrackerWorkMode.READ -> if (isKeyboardVisible()) hideKeyboard()
+                            TaskTrackerWorkMode.EDIT -> dailyTasksPageViewModel.onTaskWorkEditMode()
+                            TaskTrackerWorkMode.SEARCH -> Unit
+                        }
                     }
             }
         }
+    }
+
+    private fun isKeyboardVisible(): Boolean {
+        return ViewCompat.getRootWindowInsets(binding.root)
+            ?.isVisible(WindowInsetsCompat.Type.ime()) ?: false
+    }
+
+    private fun hideKeyboard() {
+        WindowCompat.getInsetsController(
+            requireActivity().window,
+            binding.root
+        ).hide(WindowInsetsCompat.Type.ime())
     }
 
     private fun setupTasksList() {
@@ -140,7 +160,7 @@ class DailyTasksPageFragment : Fragment() {
             LinearLayoutManager(requireContext(), LinearLayoutManager.VERTICAL, false)
     }
 
-    private fun subscribeToState() {
+    private fun subscribeToTaskList() {
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 dailyTasksPageViewModel.taskList.collect {
@@ -209,8 +229,8 @@ class DailyTasksPageFragment : Fragment() {
                 taskContainerViewModel.appBarItemMenuEvent
                     .collect {
                         when (it) {
-                            BackButtonIsClicked -> TODO()
-                            SaveButtonIsClicked -> dailyTasksPageViewModel.saveTasksButtonIsClicked()
+                            BackButtonIsClicked -> dailyTasksPageViewModel.onBackButtonIsClicked()
+                            SaveButtonIsClicked -> dailyTasksPageViewModel.onSaveTasksButtonIsClicked()
                         }
                     }
             }

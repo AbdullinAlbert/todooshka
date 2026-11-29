@@ -20,7 +20,9 @@ class TasksAdapter(
     private val simpleTaskViewType = 0
     private val groupTaskViewType = 1
 
-    private data object TextChangedPayload
+    enum class Payload {
+        FOCUS_CHANGE, DESCRIPTION_CHANGE, CHECKED_CHANGE
+    }
 
     override fun getItemViewType(position: Int): Int {
         val task = getItem(position)
@@ -58,8 +60,9 @@ class TasksAdapter(
     }
 
     override fun onBindViewHolder(holder: TaskViewHolder, position: Int, payloads: List<Any?>) {
-        if (TextChangedPayload in payloads) return
-        super.onBindViewHolder(holder, position, payloads)
+        if (payloads.isEmpty()) holder.bind(getItem(position))
+        val changes = payloads.filterIsInstance<Set<Payload>>().flatten().toSet()
+        holder.bind(getItem(position), changes)
     }
 
     inner class SimpleTaskViewHolder(private val binding: SimpleTaskFormItemBinding) :
@@ -85,14 +88,30 @@ class TasksAdapter(
                 { taskEventListener.onDeleteTask(task.id, it) }
             binding.simpleTaskForm.onTextChanged =
                 { text -> taskEventListener.onTaskDescriptionChanged(task.id, text) }
+            focusSettings(task)
+        }
+
+        private fun focusSettings(task: TaskUi) {
+            binding.simpleTaskForm.setFocusableInTouchModeForEditText(task.focusable)
             if (isActiveTask(task)) {
                 binding.simpleTaskForm.requestFocusOnTask(task.selectionPosition, windowProvider())
+            } else {
+                binding.simpleTaskForm.clearFocusOnTask()
             }
         }
+
+        override fun bind(task: TaskUi, payloads: Set<Payload>) {
+            if (Payload.FOCUS_CHANGE in payloads) {
+                focusSettings(task)
+            }
+        }
+
     }
 
     open class TaskViewHolder(view: View) : RecyclerView.ViewHolder(view) {
         open fun bind(task: TaskUi) {}
+
+        open fun bind(task: TaskUi, payloads: Set<Payload>) {}
     }
 
     private object TaskDiffCallback : DiffUtil.ItemCallback<TaskUi>() {
@@ -109,10 +128,12 @@ class TasksAdapter(
         }
 
         override fun getChangePayload(oldItem: TaskUi, newItem: TaskUi): Any? {
-            return if (
-                (oldItem != newItem) &&
-                (oldItem.copy(description = newItem.description) == newItem)
-            ) TextChangedPayload else null
+            if (oldItem == newItem) return null
+            return buildSet {
+                if (oldItem.description != newItem.description) add(Payload.DESCRIPTION_CHANGE)
+                if (oldItem.focusable != newItem.focusable) add(Payload.FOCUS_CHANGE)
+                if (oldItem.isCompleted != newItem.isCompleted) add(Payload.CHECKED_CHANGE)
+            }
         }
     }
 }

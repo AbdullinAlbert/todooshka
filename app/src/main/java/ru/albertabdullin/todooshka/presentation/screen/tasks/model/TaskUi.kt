@@ -10,7 +10,7 @@ data class TaskUi(
     val description: String,
     val descriptionVersion: Int = 0,
     val sort: Int,
-    val selectionPosition: Int,
+    val selectionPosition: Int = -1,
     val subtasks: List<SubtaskUi>,
     val focusable: Boolean
 ) {
@@ -29,7 +29,6 @@ data class TaskUi(
                 completedOn = null,
                 description = "",
                 sort = 0,
-                selectionPosition = 0,
                 focusable = false,
                 subtasks = emptyList()
             )

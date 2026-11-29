@@ -143,8 +143,6 @@ class DailyRepresentationTasksFragment : Fragment() {
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 taskContainerViewModel.dailyDatesDataContextState.collect { dailyDatesDataContext ->
-                    Log.d(DailyRepresentationTasksFragment::class.simpleName, "setupViewPager")
-
                     val viewPagerAdapter = binding.dailyTaskRepresentationViewPager.adapter
                     if (viewPagerAdapter == null) {
                         binding.dailyTaskRepresentationViewPager.adapter =
@@ -174,7 +172,6 @@ class DailyRepresentationTasksFragment : Fragment() {
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 taskContainerViewModel.dailyDatesDataContextState.collect { dailyDatesDataContext ->
-                    Log.d(DailyRepresentationTasksFragment::class.simpleName, "setupTabAdapter")
                     val adapter = tabAdapter
                     if (adapter == null) {
                         tabAdapter = RecyclerViewDailyAdapter(
