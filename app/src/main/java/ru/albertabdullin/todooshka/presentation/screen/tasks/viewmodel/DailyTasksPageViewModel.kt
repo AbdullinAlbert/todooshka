@@ -25,6 +25,7 @@ import ru.albertabdullin.todooshka.presentation.screen.tasks.model.SubtaskUi
 import ru.albertabdullin.todooshka.presentation.screen.tasks.model.TaskUi
 import ru.albertabdullin.todooshka.presentation.screen.tasks.state.TaskTrackerWorkMode
 import java.time.LocalDate
+import ru.albertabdullin.todooshka.domain.entity.Origin as DomainOrigin
 
 class DailyTasksPageViewModel(
     private val tasksUseCase: TasksUseCase,
@@ -75,11 +76,7 @@ class DailyTasksPageViewModel(
     }
 
     fun isActiveTask(task: TaskUi): Boolean {
-        val isActiveTask = task.id == activeTaskId
-        if (isActiveTask) {
-            activeTaskId = defaultActiveTaskId
-        }
-        return isActiveTask
+        return task.id == activeTaskId
     }
 
     fun onTaskDescriptionChanged(taskId: Int, taskDescription: String) {
@@ -137,11 +134,13 @@ class DailyTasksPageViewModel(
                     saveTasks(updatedTaskList)
                 }
             }
+
             TaskTrackerWorkMode.EDIT -> {
                 viewModelScope.launch {
-                    _tasksList.emit(addEmptyTaskIfNecessary(updatedTaskList))
+                    _tasksList.emit(addEmptyTaskIfNecessary(updatedTaskList, true))
                 }
             }
+
             TaskTrackerWorkMode.SEARCH -> TODO()
         }
     }
@@ -239,24 +238,32 @@ class DailyTasksPageViewModel(
                 isFocusable = hasFocus
             )
         }
-        return addEmptyTaskIfNecessary(newTaskUiList)
+        return addEmptyTaskIfNecessary(newTaskUiList, hasFocus)
     }
 
-    private fun addEmptyTaskIfNecessary(taskList: List<TaskUi>): List<TaskUi> {
-        return if (taskList.lastOrNull()?.isCompleted ?: true) {
-            taskList.toMutableList().also { it.add(TaskUi.empty()) }
-        } else taskList
+    private fun addEmptyTaskIfNecessary(tasksList: List<TaskUi>, hasFocus: Boolean): List<TaskUi> {
+        return if (tasksList.lastOrNull()?.isCompleted ?: true) {
+            val newTaskId = (tasksList.maxByOrNull { it.id }?.id ?: 0) + 1
+            tasksList.toMutableList().also {
+                it.add(
+                    TaskUi.empty(
+                        id = newTaskId,
+                        focusable = hasFocus,
+                        startOn = dateForPage
+                    )
+                )
+            }
+        } else tasksList
     }
 
     private fun Task.toUi(
         selectionPos: Int = 0,
         updateDescriptionVersion: Int = 0,
         isFocusable: Boolean,
-        origin: Origin
     ): TaskUi {
         return TaskUi(
             id = id,
-            origin = origin,
+            origin = origin.toUi(),
             description = description,
             startOn = startOn,
             durationDays = durationDays,
@@ -269,12 +276,29 @@ class DailyTasksPageViewModel(
         )
     }
 
+    private fun DomainOrigin.toUi(): Origin {
+        return when (this) {
+            DomainOrigin.NEW -> Origin.NEW
+            DomainOrigin.PERSISTED -> Origin.PERSISTED
+            DomainOrigin.VIRTUAL -> Origin.VIRTUAL
+        }
+    }
+
+    private fun Origin.toDomain(): DomainOrigin {
+        return when (this) {
+            Origin.NEW -> DomainOrigin.NEW
+            Origin.PERSISTED -> DomainOrigin.PERSISTED
+            Origin.VIRTUAL -> DomainOrigin.VIRTUAL
+        }
+    }
+
     private fun Subtask.toUi(
         selectionPos: Int = 0,
         updateDescriptionVersion: Int = 0
     ): SubtaskUi {
         return SubtaskUi(
             id = id,
+            origin = origin.toUi(),
             taskId = taskId,
             description = description,
             descriptionVersion = updateDescriptionVersion,
@@ -287,6 +311,7 @@ class DailyTasksPageViewModel(
     private fun TaskUi.toDomain(): Task {
         return Task(
             id = id,
+            origin = origin.toDomain(),
             description = description,
             startOn = startOn,
             completedOn = completedOn,
@@ -298,6 +323,7 @@ class DailyTasksPageViewModel(
     private fun SubtaskUi.toDomain(): Subtask {
         return Subtask(
             id = id,
+            origin = origin.toDomain(),
             taskId = taskId,
             description = description,
             completedOn = completedOn,

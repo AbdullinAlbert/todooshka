@@ -2,6 +2,7 @@ package ru.albertabdullin.todooshka.domain.useCase
 
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import ru.albertabdullin.todooshka.domain.entity.Origin
 import ru.albertabdullin.todooshka.domain.entity.Task
 import ru.albertabdullin.todooshka.domain.repository.TaskRepository
 import java.time.LocalDate
@@ -26,6 +27,7 @@ class TasksUseCase(
     ): Task {
         return Task(
             id = id,
+            origin = Origin.NEW,
             description = description,
             startOn = currentDate,
             completedOn = null,

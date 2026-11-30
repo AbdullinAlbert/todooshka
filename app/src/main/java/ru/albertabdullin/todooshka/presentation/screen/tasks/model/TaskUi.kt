@@ -1,5 +1,6 @@
 package ru.albertabdullin.todooshka.presentation.screen.tasks.model
 
+import android.hardware.lights.LightState
 import java.time.LocalDate
 
 data class TaskUi(
@@ -22,22 +23,18 @@ data class TaskUi(
         get() = completedOn != null
 
     companion object {
-        fun empty(): TaskUi {
+        fun empty(id: Int = 0, focusable: Boolean = false, startOn: LocalDate): TaskUi {
             return TaskUi(
-                id = 0,
+                id = id,
                 origin = Origin.NEW,
-                startOn = LocalDate.now(),
+                startOn = startOn,
                 durationDays = 1,
                 completedOn = null,
                 description = "",
                 sort = 0,
-                focusable = false,
+                focusable = focusable,
                 subtasks = emptyList()
             )
         }
     }
-}
-
-enum class Origin {
-    NEW, PERSISTED, VIRTUAL
 }

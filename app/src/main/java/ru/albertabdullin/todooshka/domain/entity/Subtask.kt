@@ -4,6 +4,7 @@ import java.time.LocalDate
 
 data class Subtask(
     val id: Int,
+    val origin: Origin,
     val taskId: Int,
     val description: String,
     val completedOn: LocalDate?,

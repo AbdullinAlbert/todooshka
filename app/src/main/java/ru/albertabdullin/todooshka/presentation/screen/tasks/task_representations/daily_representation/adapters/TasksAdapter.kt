@@ -1,5 +1,6 @@
 package ru.albertabdullin.todooshka.presentation.screen.tasks.task_representations.daily_representation.adapters
 
+import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -21,7 +22,7 @@ class TasksAdapter(
     private val groupTaskViewType = 1
 
     enum class Payload {
-        FOCUS_CHANGE, DESCRIPTION_CHANGE, CHECKED_CHANGE
+        FOCUS_CHANGE, DESCRIPTION_CHANGE
     }
 
     override fun getItemViewType(position: Int): Int {
@@ -105,6 +106,9 @@ class TasksAdapter(
         }
 
         override fun bind(task: TaskUi, payloads: Set<Payload>) {
+            if (Payload.DESCRIPTION_CHANGE in payloads) {
+                binding.simpleTaskForm.init(task)
+            }
             if (Payload.FOCUS_CHANGE in payloads) {
                 focusSettings(task)
             }
@@ -122,21 +126,34 @@ class TasksAdapter(
         override fun areItemsTheSame(
             oldItem: TaskUi, newItem: TaskUi
         ): Boolean {
+            Log.d(
+                TasksAdapter::class.simpleName,
+                "areItemsTheSame: oldItem = $oldItem, newItem = $newItem"
+            )
             return oldItem.id == newItem.id
         }
 
         override fun areContentsTheSame(
             oldItem: TaskUi, newItem: TaskUi
         ): Boolean {
+            Log.d(
+                TasksAdapter::class.simpleName,
+                "areContentsTheSame: oldItem = $oldItem, newItem = $newItem"
+            )
             return oldItem == newItem
         }
 
         override fun getChangePayload(oldItem: TaskUi, newItem: TaskUi): Any? {
             if (oldItem == newItem) return null
+            Log.d(
+                TasksAdapter::class.simpleName,
+                "getChangePayload: oldItem = $oldItem, newItem = $newItem"
+            )
             return buildSet {
-                if (oldItem.description != newItem.description) add(Payload.DESCRIPTION_CHANGE)
+                if (oldItem.description != newItem.description && oldItem.descriptionVersion != newItem.descriptionVersion) {
+                    add(Payload.DESCRIPTION_CHANGE)
+                }
                 if (oldItem.focusable != newItem.focusable) add(Payload.FOCUS_CHANGE)
-                if (oldItem.isCompleted != newItem.isCompleted) add(Payload.CHECKED_CHANGE)
             }
         }
     }
