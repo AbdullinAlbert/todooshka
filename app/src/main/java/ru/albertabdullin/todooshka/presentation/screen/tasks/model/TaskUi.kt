@@ -20,4 +20,20 @@ data class TaskUi(
 
     val isCompleted: Boolean
         get() = completedOn != null
+
+    companion object {
+        fun empty(id: Int = 0, focusable: Boolean = false, startOn: LocalDate): TaskUi {
+            return TaskUi(
+                id = id,
+                origin = Origin.NEW,
+                startOn = startOn,
+                durationDays = 1,
+                completedOn = null,
+                description = "",
+                sort = 0,
+                focusable = focusable,
+                subtasks = emptyList()
+            )
+        }
+    }
 }

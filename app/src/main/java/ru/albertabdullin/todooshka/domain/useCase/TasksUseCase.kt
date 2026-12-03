@@ -17,9 +17,7 @@ class TasksUseCase(
     }
 
     fun getTasks(currentDate: LocalDate): Flow<List<Task>> {
-        return taskRepository.getTasks(currentDate).map { tasksList ->
-            addEmptyTaskIfNecessary(tasksList, currentDate)
-        }
+        return taskRepository.getTasks(currentDate)
     }
 
     private fun newTask(
@@ -37,19 +35,6 @@ class TasksUseCase(
             sort = 0,
             subtasks = emptyList()
         )
-    }
-
-    fun completeTaskAtEditMode(
-        currentTasksList: List<Task>,
-        taskId: Int,
-        isChecked: Boolean,
-        startOn: LocalDate
-    ): List<Task> {
-        val updatedTaskList = currentTasksList.map {
-            val completedOn = if (isChecked) LocalDate.now() else null
-            if (it.id == taskId) it.copy(completedOn = completedOn) else it
-        }
-        return addEmptyTaskIfNecessary(updatedTaskList, startOn)
     }
 
     fun deleteTaskAtEditMode(
@@ -133,18 +118,6 @@ class TasksUseCase(
                 )
             } else NoTaskAdded
         }
-    }
-
-    private fun addEmptyTaskIfNecessary(tasksList: List<Task>, startOn: LocalDate): List<Task> {
-        val lastItem = tasksList.lastOrNull()
-        return if (lastItem == null || lastItem.completedOn != null) {
-            val newTaskId = if (lastItem == null) {
-                0
-            } else {
-                tasksList.maxBy { it.id }.id + 1
-            }
-            tasksList.toMutableList().also { it.add(newTask(newTaskId, startOn)) }
-        } else tasksList
     }
 
     private fun addTask(

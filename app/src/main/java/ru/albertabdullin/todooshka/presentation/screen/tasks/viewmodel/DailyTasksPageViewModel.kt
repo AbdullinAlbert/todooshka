@@ -120,28 +120,20 @@ class DailyTasksPageViewModel(
     }
 
     fun onTaskCompleted(taskId: Int, isChecked: Boolean, workMode: TaskTrackerWorkMode) {
+        val updatedTaskList = _tasksList.value.map {
+            val completedOn = if (isChecked) LocalDate.now() else null
+            if (it.id == taskId) it.copy(completedOn = completedOn) else it
+        }
         when (workMode) {
             TaskTrackerWorkMode.READ -> {
-                val updatedTaskList = _tasksList.value.map {
-                    val completedOn = if (isChecked) LocalDate.now() else null
-                    if (it.id == taskId) it.copy(completedOn = completedOn) else it
-                }
                 viewModelScope.launch {
                     saveTasks(updatedTaskList)
                 }
             }
 
             TaskTrackerWorkMode.EDIT -> {
-                val newDomainTaskList = tasksUseCase.completeTaskAtEditMode(
-                    _tasksList.value.map { it.toDomain() }, taskId, isChecked, dateForPage
-                )
                 viewModelScope.launch {
-                    _tasksList.emit(
-                        createNewTaskUiList(
-                            newDomainTaskList = newDomainTaskList,
-                            hasFocus = false
-                        )
-                    )
+                    _tasksList.emit(addEmptyTaskIfNecessary(updatedTaskList, false))
                 }
             }
 
@@ -149,6 +141,25 @@ class DailyTasksPageViewModel(
         }
     }
 
+    private fun addEmptyTaskIfNecessary(tasksList: List<TaskUi>, hasFocus: Boolean): List<TaskUi> {
+        val lastItem = tasksList.lastOrNull()
+        return if (lastItem == null || lastItem.isCompleted) {
+            val newTaskId = if (lastItem == null) {
+                0
+            } else {
+                tasksList.maxBy { it.id }.id + 1
+            }
+            tasksList.toMutableList().also {
+                it.add(
+                    TaskUi.empty(
+                        id = newTaskId,
+                        focusable = hasFocus,
+                        startOn = dateForPage
+                    )
+                )
+            }
+        } else tasksList
+    }
 
     fun onTaskDeleted(taskId: Int, taskDescription: String) {
         val result = tasksUseCase.deleteTaskAtEditMode(
@@ -249,7 +260,7 @@ class DailyTasksPageViewModel(
                 isFocusable = hasFocus
             )
         }
-        return newTaskUiList
+        return addEmptyTaskIfNecessary(newTaskUiList, hasFocus)
     }
 
     private fun Task.toUi(
