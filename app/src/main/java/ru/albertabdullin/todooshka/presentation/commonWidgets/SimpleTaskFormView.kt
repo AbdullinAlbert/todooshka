@@ -7,7 +7,9 @@ import android.graphics.Paint
 import android.text.Editable
 import android.text.TextWatcher
 import android.util.AttributeSet
+import android.util.Log
 import android.view.LayoutInflater
+import android.view.View
 import android.view.Window
 import android.widget.FrameLayout
 import androidx.appcompat.widget.AppCompatImageView
@@ -17,7 +19,6 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import com.google.android.material.checkbox.MaterialCheckBox
 import ru.albertabdullin.todooshka.R
-import ru.albertabdullin.todooshka.presentation.screen.tasks.model.TaskUi
 
 class SimpleTaskFormView @JvmOverloads constructor(
     context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
@@ -29,7 +30,7 @@ class SimpleTaskFormView @JvmOverloads constructor(
 
     var onTextChanged: ((String) -> Unit)? = null
 
-    var onCompleteTask: (() -> Unit)? = null
+    var onCheckTaskClick: ((Boolean) -> Unit)? = null
 
     var onRequestFocusAtTaskDescription: ((Boolean) -> Unit)? = null
 
@@ -93,9 +94,9 @@ class SimpleTaskFormView @JvmOverloads constructor(
 
         taskDescriptionEditText.addTextChangedListener(textWatcher)
 
-        checkbox.setOnCheckedChangeListener { _, _ ->
+        checkbox.setOnCheckedChangeListener { _, isChecked ->
             updateTaskFormState()
-            onCompleteTask?.invoke()
+            onCheckTaskClick?.invoke(isChecked)
         }
     }
 
@@ -105,6 +106,12 @@ class SimpleTaskFormView @JvmOverloads constructor(
         val taskIsChecked = checkbox.isChecked
 
         settingsButton.isEnabled = !taskIsChecked && taskDescriptionIsNotBlank
+        if (taskDescriptionEditText.text?.isEmpty() ?: true || taskIsChecked) {
+            settingsButton.visibility = INVISIBLE
+        } else {
+            settingsButton.visibility = VISIBLE
+        }
+
         taskDescriptionEditText.isEnabled = !taskIsChecked
         checkbox.isEnabled = taskDescriptionIsNotBlank
 
@@ -117,15 +124,19 @@ class SimpleTaskFormView @JvmOverloads constructor(
         }
     }
 
-    fun init(task: TaskUi) {
-        checkbox.isChecked = task.isCompleted
-        checkbox.isEnabled = task.description.isNotBlank()
-        settingsButton.isEnabled = !task.isCompleted && task.description.isNotBlank()
-        if (taskDescriptionEditText.text?.toString() != task.description) {
+    fun setTaskDescription(description: String) {
+        checkbox.isEnabled = description.isNotBlank()
+        if (taskDescriptionEditText.text?.toString() != description) {
             taskDescriptionEditText.removeTextChangedListener(textWatcher)
-            taskDescriptionEditText.setText(task.description)
+            taskDescriptionEditText.setText(description)
             taskDescriptionEditText.addTextChangedListener(textWatcher)
         }
+        updateTaskFormState()
+    }
+
+    fun setCheckTask(isChecked: Boolean) {
+        checkbox.isChecked = isChecked
+        updateTaskFormState()
     }
 
     fun setFocusableInTouchModeForEditText(isFocusable: Boolean) {
@@ -136,6 +147,7 @@ class SimpleTaskFormView @JvmOverloads constructor(
         if (taskDescriptionEditText.requestFocus()) {
             val selection = if (selectionPosition < 0) taskDescriptionEditText.text?.length ?: 0
             else selectionPosition
+
             taskDescriptionEditText.setSelection(selection)
             WindowCompat.getInsetsController(
                 window,

@@ -45,16 +45,14 @@ class DailyTasksPageViewModel(
 
     init {
         viewModelScope.launch {
-            tasksUseCase.getTasks(dateForPage)
-                .collect { domainTasks ->
-                    dbSnapshotTasks = domainTasks
-                    _tasksList.emit(
-                        createNewTaskUiList(
-                            newDomainTaskList = domainTasks,
-                            hasFocus = false
-                        )
+            tasksUseCase.getTasks(dateForPage).collect { domainTasks ->
+                dbSnapshotTasks = domainTasks
+                _tasksList.emit(
+                    createNewTaskUiList(
+                        newDomainTaskList = domainTasks, hasFocus = false
                     )
-                }
+                )
+            }
         }
     }
 
@@ -91,9 +89,7 @@ class DailyTasksPageViewModel(
     }
 
     fun onTaskSubmitted(
-        taskId: Int,
-        taskDescriptionPart1: String,
-        taskDescriptionPart2: String
+        taskId: Int, taskDescriptionPart1: String, taskDescriptionPart2: String
     ) {
         val result = tasksUseCase.submitTaskAndCreateNewOneAtEditMode(
             _tasksList.value.map { it.toDomain() },
@@ -107,8 +103,7 @@ class DailyTasksPageViewModel(
                 activeTaskId = result.newTaskId
                 val hasFocus = _tasksList.value.any { it.focusable }
                 val newTaskUiList = createNewTaskUiList(
-                    newDomainTaskList = result.newTasksList,
-                    hasFocus = hasFocus
+                    newDomainTaskList = result.newTasksList, hasFocus = hasFocus
                 )
                 viewModelScope.launch {
                     _tasksList.emit(newTaskUiList)
@@ -124,20 +119,29 @@ class DailyTasksPageViewModel(
         if (hasFocus) activeTaskId = taskId
     }
 
-    fun onTaskCompleted(taskId: Int, workMode: TaskTrackerWorkMode) {
-        val updatedTaskList = _tasksList.value.map {
-            if (it.id == taskId) it.copy(completedOn = LocalDate.now()) else it
-        }
+    fun onTaskCompleted(taskId: Int, isChecked: Boolean, workMode: TaskTrackerWorkMode) {
         when (workMode) {
             TaskTrackerWorkMode.READ -> {
+                val updatedTaskList = _tasksList.value.map {
+                    val completedOn = if (isChecked) LocalDate.now() else null
+                    if (it.id == taskId) it.copy(completedOn = completedOn) else it
+                }
                 viewModelScope.launch {
                     saveTasks(updatedTaskList)
                 }
             }
 
             TaskTrackerWorkMode.EDIT -> {
+                val newDomainTaskList = tasksUseCase.completeTaskAtEditMode(
+                    _tasksList.value.map { it.toDomain() }, taskId, isChecked, dateForPage
+                )
                 viewModelScope.launch {
-                    _tasksList.emit(addEmptyTaskIfNecessary(updatedTaskList, true))
+                    _tasksList.emit(
+                        createNewTaskUiList(
+                            newDomainTaskList = newDomainTaskList,
+                            hasFocus = false
+                        )
+                    )
                 }
             }
 
@@ -193,8 +197,7 @@ class DailyTasksPageViewModel(
         activeTaskId = defaultActiveTaskId
         val domainTasksFromUser = tasksFromUser.map { it.toDomain() }
         val result = tasksUseCase.saveTasks(
-            currentDbSnapshot = dbSnapshotTasks,
-            tasksFromUser = domainTasksFromUser
+            currentDbSnapshot = dbSnapshotTasks, tasksFromUser = domainTasksFromUser
         )
         when (result) {
             is SaveTaskResultError -> TODO()
@@ -203,8 +206,7 @@ class DailyTasksPageViewModel(
                 val hasFocus = _tasksList.value.any { it.focusable }
                 _tasksList.emit(
                     createNewTaskUiList(
-                        newDomainTaskList = dbSnapshotTasks,
-                        hasFocus = hasFocus
+                        newDomainTaskList = dbSnapshotTasks, hasFocus = hasFocus
                     )
                 )
                 _saveTasksResultEvents.emit(TasksSavingSuccess)
@@ -228,32 +230,25 @@ class DailyTasksPageViewModel(
     ): List<TaskUi> {
         val helperMapForDescriptionVersion =
             _tasksList.value.associate { it.id to it.descriptionVersion }
-        val newTaskUiList = newDomainTaskList.map {
-            val updateDescriptionVersion = helperMapForDescriptionVersion.getOrDefault(it.id, 0) + 1
+        val newTaskUiList = newDomainTaskList.map { domainTask ->
+            val previousUiTask =
+                _tasksList.value.firstOrNull { uiTask -> uiTask.id == domainTask.id }
+            val isDescriptionChanged =
+                previousUiTask != null && previousUiTask.description != domainTask.description
+            val updateDescriptionVersion = if (isDescriptionChanged) {
+                helperMapForDescriptionVersion.getOrDefault(domainTask.id, 0) + 1
+            } else {
+                previousUiTask?.descriptionVersion ?: 0
+            }
             val selectionPos = if (selectionPos < 0) selectionPos
-            else if (it.id == activeTaskId) selectionPos else 0
-            it.toUi(
+            else if (domainTask.id == activeTaskId) selectionPos else 0
+            domainTask.toUi(
                 selectionPos = selectionPos,
                 updateDescriptionVersion = updateDescriptionVersion,
                 isFocusable = hasFocus
             )
         }
-        return addEmptyTaskIfNecessary(newTaskUiList, hasFocus)
-    }
-
-    private fun addEmptyTaskIfNecessary(tasksList: List<TaskUi>, hasFocus: Boolean): List<TaskUi> {
-        return if (tasksList.lastOrNull()?.isCompleted ?: true) {
-            val newTaskId = (tasksList.maxByOrNull { it.id }?.id ?: 0) + 1
-            tasksList.toMutableList().also {
-                it.add(
-                    TaskUi.empty(
-                        id = newTaskId,
-                        focusable = hasFocus,
-                        startOn = dateForPage
-                    )
-                )
-            }
-        } else tasksList
+        return newTaskUiList
     }
 
     private fun Task.toUi(
@@ -293,8 +288,7 @@ class DailyTasksPageViewModel(
     }
 
     private fun Subtask.toUi(
-        selectionPos: Int = 0,
-        updateDescriptionVersion: Int = 0
+        selectionPos: Int = 0, updateDescriptionVersion: Int = 0
     ): SubtaskUi {
         return SubtaskUi(
             id = id,
@@ -333,8 +327,7 @@ class DailyTasksPageViewModel(
 
     companion object {
         fun factory(
-            tasksUseCase: TasksUseCase,
-            dateForPage: LocalDate
+            tasksUseCase: TasksUseCase, dateForPage: LocalDate
         ): ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 DailyTasksPageViewModel(

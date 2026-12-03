@@ -3,6 +3,7 @@ package ru.albertabdullin.todooshka.presentation.screen.mainScreenContainer
 import android.content.res.Configuration.ORIENTATION_LANDSCAPE
 import android.graphics.Color
 import android.os.Bundle
+import android.util.Log
 import android.view.ViewGroup
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
@@ -80,6 +81,7 @@ class MainActivity : AppCompatActivity() {
         binding.navigationBarCard.addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
             val location = IntArray(2)
             v.getLocationInWindow(location)
+            Log.d("bottomNavigationCardTopCoordinate", "mainActivity: y = ${location[1]}, height = ${v.height}, measuredHeight = ${v.measuredHeight}")
             mainActivityViewModel.bottomNavigationCardTopCoordinateIsChange(location[1])
         }
         setupView()

@@ -7,6 +7,7 @@ import android.view.ViewGroup
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.doOnLayout
 import androidx.core.view.doOnNextLayout
 import androidx.core.view.updatePadding
 import androidx.fragment.app.Fragment
@@ -131,9 +132,10 @@ class DailyTasksPageFragment : Fragment() {
                     )
                 }
 
-                override fun onCompleteTask(taskId: Int) {
+                override fun onCompleteTask(taskId: Int, isChecked: Boolean) {
                     dailyTasksPageViewModel.onTaskCompleted(
                         taskId,
+                        isChecked = isChecked,
                         taskContainerViewModel.taskTrackerMode.value.taskTrackerWorkMode
                     )
                 }
@@ -214,16 +216,18 @@ class DailyTasksPageFragment : Fragment() {
                 mainActivityViewModel.bottomNavigationCardTopCoordinate
                     .filter { it > 0 }
                     .collect { bottomNavigationCardTopCoordinate ->
-                        val location = IntArray(2)
-                        binding.tasksList.getLocationInWindow(location)
-                        val taskListBottomCoordinate = location[1] + binding.tasksList.height
-                        val paddingBottom =
-                            (taskListBottomCoordinate - bottomNavigationCardTopCoordinate).coerceAtLeast(
-                                0
-                            )
-                        if (binding.tasksList.paddingBottom != paddingBottom) {
-                            binding.tasksList.updatePadding(bottom = paddingBottom)
-                            mainActivityViewModel.bottomNavigationCardTopCoordinateIsHandled()
+                        binding.tasksList.doOnLayout {
+                            val location = IntArray(2)
+                            binding.tasksList.getLocationInWindow(location)
+                            val taskListBottomCoordinate = location[1] + binding.tasksList.height
+                            val paddingBottom =
+                                (taskListBottomCoordinate - bottomNavigationCardTopCoordinate).coerceAtLeast(
+                                    0
+                                )
+                            if (binding.tasksList.paddingBottom != paddingBottom) {
+                                binding.tasksList.updatePadding(bottom = paddingBottom)
+                                mainActivityViewModel.bottomNavigationCardTopCoordinateIsHandled()
+                            }
                         }
                     }
             }

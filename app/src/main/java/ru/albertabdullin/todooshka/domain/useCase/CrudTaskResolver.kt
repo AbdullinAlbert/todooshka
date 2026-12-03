@@ -1,5 +1,6 @@
 package ru.albertabdullin.todooshka.domain.useCase
 
+import ru.albertabdullin.todooshka.domain.entity.Origin
 import ru.albertabdullin.todooshka.domain.entity.Task
 
 class CrudTaskResolver {
@@ -7,8 +8,8 @@ class CrudTaskResolver {
         currentDbSnapshot: List<Task>,
         tasksFromUser: List<Task>,
     ): CrudTaskResolverResult {
-        val tasksFromUserWithValidData = tasksFromUser.filter { it.description.isNotBlank() }
-        if (tasksFromUserWithValidData.isEmpty() && currentDbSnapshot.isEmpty()) return NothingToSave
+        val tasksFromUserWithoutEmptyNewTasks = tasksFromUser.filter { !(it.origin == Origin.NEW && it.description.isBlank()) }
+        if (tasksFromUserWithoutEmptyNewTasks.isEmpty() && currentDbSnapshot.isEmpty()) return NothingToSave
 
         val invalidTaskIndex = tasksFromUser.indexOfFirst { it.description.isBlank() }
         if (invalidTaskIndex != -1) {
@@ -16,13 +17,12 @@ class CrudTaskResolver {
             val taskFromDbIndex = currentDbSnapshot.indexOfFirst { it.id == taskWithInvalidData.id }
             if (taskFromDbIndex != -1) return InvalidData(index = invalidTaskIndex)
         }
-
         val helperCurrentDbSnapshotMap = currentDbSnapshot.associateBy { it.id }
         require(currentDbSnapshot.size == helperCurrentDbSnapshotMap.size) {
             "Duplicate task IDs in the database snapshot"
         }
-        val helperTasksFromUserMap = tasksFromUserWithValidData.associateBy { it.id }
-        require(tasksFromUserWithValidData.size == helperTasksFromUserMap.size) {
+        val helperTasksFromUserMap = tasksFromUserWithoutEmptyNewTasks.associateBy { it.id }
+        require(tasksFromUserWithoutEmptyNewTasks.size == helperTasksFromUserMap.size) {
             "Duplicate task IDs in the user snapshot"
         }
         val tasksToAdd = resolveTasksToAdd(
@@ -75,7 +75,7 @@ data class AllowedForDb(
     val tasksToDelete: List<Task>
 ) : CrudTaskResolverResult
 
-data object NothingToSave: CrudTaskResolverResult
+data object NothingToSave : CrudTaskResolverResult
 
-data class InvalidData(val index: Int): CrudTaskResolverResult
+data class InvalidData(val index: Int) : CrudTaskResolverResult
 
