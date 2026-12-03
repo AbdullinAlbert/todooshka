@@ -6,10 +6,10 @@ import ru.albertabdullin.todooshka.domain.entity.Origin
 import ru.albertabdullin.todooshka.domain.entity.Task
 import ru.albertabdullin.todooshka.domain.repository.TaskRepository
 import java.time.LocalDate
-import kotlin.collections.map
 
 class TasksUseCase(
-    private val taskRepository: TaskRepository, private val crudTaskResolver: CrudTaskResolver
+    private val taskRepository: TaskRepository,
+    private val crudTaskResolver: CrudTaskResolver
 ) {
 
     fun getTasksDateLeftBound(): Flow<LocalDate> {
@@ -23,7 +23,9 @@ class TasksUseCase(
     }
 
     private fun newTask(
-        id: Int, startOn: LocalDate, description: String
+        id: Int,
+        startOn: LocalDate,
+        description: String = ""
     ): Task {
         return Task(
             id = id,
@@ -42,7 +44,7 @@ class TasksUseCase(
         taskId: Int,
         isChecked: Boolean,
         startOn: LocalDate
-    ) : List<Task> {
+    ): List<Task> {
         val updatedTaskList = currentTasksList.map {
             val completedOn = if (isChecked) LocalDate.now() else null
             if (it.id == taskId) it.copy(completedOn = completedOn) else it
@@ -51,10 +53,20 @@ class TasksUseCase(
     }
 
     fun deleteTaskAtEditMode(
-        currentTasksList: List<Task>, deletedTaskId: Int, deletedTaskDescription: String
+        currentTasksList: List<Task>,
+        deletedTaskId: Int,
+        deletedTaskDescription: String
     ): DeleteTaskResult {
         //попытка удалить первую строку
-        if (currentTasksList.size == 1) return NoTaskDeleted
+        if (currentTasksList.size == 1) {
+            if (currentTasksList.first().origin == Origin.NEW) return NoTaskDeleted
+            val newTask = currentTasksList.first().copy(origin = Origin.NEW)
+            return TaskDeleted(
+                activeTaskId = newTask.id,
+                newTasksList = listOf(newTask),
+                selectionPos = -1
+            )
+        }
         val deletedTaskIndex = currentTasksList.indexOfFirst { task -> task.id == deletedTaskId }
         if (deletedTaskIndex == -1) return NoTaskDeleted
         if (deletedTaskIndex == 0 && deletedTaskDescription.isNotBlank()) return NoTaskDeleted
@@ -131,13 +143,7 @@ class TasksUseCase(
             } else {
                 tasksList.maxBy { it.id }.id + 1
             }
-            tasksList.toMutableList().also {
-                it.add(
-                    newTask(
-                        id = newTaskId, startOn = startOn, description = ""
-                    )
-                )
-            }
+            tasksList.toMutableList().also { it.add(newTask(newTaskId, startOn)) }
         } else tasksList
     }
 
@@ -166,7 +172,8 @@ class TasksUseCase(
     ): SaveTaskResult {
         try {
             val result = crudTaskResolver.resolve(
-                currentDbSnapshot = currentDbSnapshot, tasksFromUser = tasksFromUser
+                currentDbSnapshot = currentDbSnapshot,
+                tasksFromUser = tasksFromUser
             )
             when (result) {
                 is NothingToSave -> return SaveTaskResultNoChanged

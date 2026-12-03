@@ -197,7 +197,8 @@ class DailyTasksPageViewModel(
         activeTaskId = defaultActiveTaskId
         val domainTasksFromUser = tasksFromUser.map { it.toDomain() }
         val result = tasksUseCase.saveTasks(
-            currentDbSnapshot = dbSnapshotTasks, tasksFromUser = domainTasksFromUser
+            currentDbSnapshot = dbSnapshotTasks,
+            tasksFromUser = domainTasksFromUser
         )
         when (result) {
             is SaveTaskResultError -> TODO()
