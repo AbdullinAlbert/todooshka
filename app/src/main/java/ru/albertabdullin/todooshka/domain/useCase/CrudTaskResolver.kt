@@ -11,7 +11,7 @@ class CrudTaskResolver {
         val tasksFromUserWithoutEmptyNewTasks = tasksFromUser.filter { !(it.origin == Origin.NEW && it.description.isBlank()) }
         if (tasksFromUserWithoutEmptyNewTasks.isEmpty() && currentDbSnapshot.isEmpty()) return NothingToSave
 
-        val invalidTaskIndex = tasksFromUser.indexOfFirst { it.description.isBlank() }
+        val invalidTaskIndex = tasksFromUserWithoutEmptyNewTasks.indexOfFirst { it.description.isBlank() }
         if (invalidTaskIndex != -1) {
             val taskWithInvalidData = tasksFromUser[invalidTaskIndex]
             val taskFromDbIndex = currentDbSnapshot.indexOfFirst { it.id == taskWithInvalidData.id }
