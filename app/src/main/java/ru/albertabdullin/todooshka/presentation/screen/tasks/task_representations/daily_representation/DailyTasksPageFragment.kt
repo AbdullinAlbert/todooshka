@@ -1,6 +1,7 @@
 package ru.albertabdullin.todooshka.presentation.screen.tasks.task_representations.daily_representation
 
 import android.os.Bundle
+import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -89,12 +90,15 @@ class DailyTasksPageFragment : Fragment() {
 
     private fun subscribeOnTaskTrackerWorkMode() {
         viewLifecycleOwner.lifecycleScope.launch {
-            viewLifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            viewLifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
                 taskContainerViewModel.taskTrackerMode
                     .map { it.taskTrackerWorkMode }
                     .collect {
                         when (it) {
-                            TaskTrackerWorkMode.READ -> if (isKeyboardVisible()) hideKeyboard()
+                            TaskTrackerWorkMode.READ -> {
+                                if (isKeyboardVisible()) hideKeyboard()
+                                dailyTasksPageViewModel.onTaskWorkReadMode()
+                            }
                             TaskTrackerWorkMode.EDIT -> dailyTasksPageViewModel.onTaskWorkEditMode()
                             TaskTrackerWorkMode.SEARCH -> Unit
                         }

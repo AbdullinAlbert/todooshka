@@ -44,6 +44,10 @@ class DailyTasksPageViewModel(
     val saveTasksResultEvents: StateFlow<SaveTasksResultEvent> = _saveTasksResultEvents
 
     init {
+        fetchTasks()
+    }
+
+    private fun fetchTasks() {
         viewModelScope.launch {
             tasksUseCase.getTasks(dateForPage).collect { domainTasks ->
                 dbSnapshotTasks = domainTasks
@@ -66,6 +70,12 @@ class DailyTasksPageViewModel(
         val focusableTaskList = _tasksList.value.map { it.copy(focusable = true) }
         viewModelScope.launch {
             _tasksList.emit(focusableTaskList)
+        }
+    }
+
+    fun onTaskWorkReadMode() {
+        viewModelScope.launch {
+            fetchTasks()
         }
     }
 
@@ -214,15 +224,7 @@ class DailyTasksPageViewModel(
         when (result) {
             is SaveTaskResultError -> TODO()
             is SaveTaskResultInvalidData -> TODO()
-            is SaveTaskResultNoChanged -> {
-                _tasksList.emit(
-                    createNewTaskUiList(
-                        newDomainTaskList = dbSnapshotTasks, hasFocus = false
-                    )
-                )
-                _saveTasksResultEvents.emit(TasksSavingSuccess)
-            }
-
+            is SaveTaskResultNoChanged -> _saveTasksResultEvents.emit(TasksSavingSuccess)
             is SaveTaskResultSaved -> _saveTasksResultEvents.emit(TasksSavingSuccess)
         }
     }
