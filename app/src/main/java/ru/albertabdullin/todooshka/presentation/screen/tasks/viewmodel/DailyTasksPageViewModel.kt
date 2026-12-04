@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import ru.albertabdullin.todooshka.domain.entity.Subtask
 import ru.albertabdullin.todooshka.domain.entity.Task
+import ru.albertabdullin.todooshka.domain.useCase.EmptyTaskEnsurer
 import ru.albertabdullin.todooshka.domain.useCase.NoTaskDeleted
 import ru.albertabdullin.todooshka.domain.useCase.SaveTaskResultError
 import ru.albertabdullin.todooshka.domain.useCase.SaveTaskResultInvalidData
@@ -19,6 +20,7 @@ import ru.albertabdullin.todooshka.domain.useCase.SaveTaskResultNoChanged
 import ru.albertabdullin.todooshka.domain.useCase.SaveTaskResultSaved
 import ru.albertabdullin.todooshka.domain.useCase.TaskAdded
 import ru.albertabdullin.todooshka.domain.useCase.TaskDeleted
+import ru.albertabdullin.todooshka.domain.useCase.TaskSorter
 import ru.albertabdullin.todooshka.domain.useCase.TasksUseCase
 import ru.albertabdullin.todooshka.presentation.screen.tasks.model.Origin
 import ru.albertabdullin.todooshka.presentation.screen.tasks.model.SubtaskUi
@@ -29,6 +31,8 @@ import ru.albertabdullin.todooshka.domain.entity.Origin as DomainOrigin
 
 class DailyTasksPageViewModel(
     private val tasksUseCase: TasksUseCase,
+    private val taskSorter: TaskSorter,
+    private val emptyTaskEnsurer: EmptyTaskEnsurer,
     private val dateForPage: LocalDate,
     private val savedStateHandle: SavedStateHandle
 ) : ViewModel() {
@@ -77,7 +81,6 @@ class DailyTasksPageViewModel(
         viewModelScope.launch {
             fetchTasks()
         }
-        фывфыв
     }
 
     fun getActiveTaskPosition(): Int {
@@ -144,32 +147,17 @@ class DailyTasksPageViewModel(
 
             TaskTrackerWorkMode.EDIT -> {
                 viewModelScope.launch {
-                    _tasksList.emit(addEmptyTaskIfNecessary(updatedTaskList, false))
+                    _tasksList.emit(
+                        createNewTaskUiList(
+                            newDomainTaskList = updatedTaskList.map { it.toDomain() },
+                            hasFocus = true
+                        )
+                    )
                 }
             }
 
             TaskTrackerWorkMode.SEARCH -> TODO()
         }
-    }
-
-    private fun addEmptyTaskIfNecessary(tasksList: List<TaskUi>, hasFocus: Boolean): List<TaskUi> {
-        val lastItem = tasksList.lastOrNull()
-        return if (lastItem == null || lastItem.isCompleted) {
-            val newTaskId = if (lastItem == null) {
-                0
-            } else {
-                tasksList.maxBy { it.id }.id + 1
-            }
-            tasksList.toMutableList().also {
-                it.add(
-                    TaskUi.empty(
-                        id = newTaskId,
-                        focusable = hasFocus,
-                        startOn = dateForPage
-                    )
-                )
-            }
-        } else tasksList
     }
 
     fun onTaskDeleted(taskId: Int, taskDescription: String) {
@@ -244,25 +232,27 @@ class DailyTasksPageViewModel(
     ): List<TaskUi> {
         val helperMapForDescriptionVersion =
             _tasksList.value.associate { it.id to it.descriptionVersion }
-        val newTaskUiList = newDomainTaskList.map { domainTask ->
-            val previousUiTask =
-                _tasksList.value.firstOrNull { uiTask -> uiTask.id == domainTask.id }
-            val isDescriptionChanged =
-                previousUiTask != null && previousUiTask.description != domainTask.description
-            val updateDescriptionVersion = if (isDescriptionChanged) {
-                helperMapForDescriptionVersion.getOrDefault(domainTask.id, 0) + 1
-            } else {
-                previousUiTask?.descriptionVersion ?: 0
+        return newDomainTaskList
+            .sortTasks()
+            .ensureEmptyTask(dateForPage)
+            .map { domainTask ->
+                val previousUiTask =
+                    _tasksList.value.firstOrNull { uiTask -> uiTask.id == domainTask.id }
+                val isDescriptionChanged =
+                    previousUiTask != null && previousUiTask.description != domainTask.description
+                val updateDescriptionVersion = if (isDescriptionChanged) {
+                    helperMapForDescriptionVersion.getOrDefault(domainTask.id, 0) + 1
+                } else {
+                    previousUiTask?.descriptionVersion ?: 0
+                }
+                val selectionPos = if (selectionPos < 0) selectionPos
+                else if (domainTask.id == activeTaskId) selectionPos else 0
+                domainTask.toUi(
+                    selectionPos = selectionPos,
+                    updateDescriptionVersion = updateDescriptionVersion,
+                    isFocusable = hasFocus
+                )
             }
-            val selectionPos = if (selectionPos < 0) selectionPos
-            else if (domainTask.id == activeTaskId) selectionPos else 0
-            domainTask.toUi(
-                selectionPos = selectionPos,
-                updateDescriptionVersion = updateDescriptionVersion,
-                isFocusable = hasFocus
-            )
-        }
-        return addEmptyTaskIfNecessary(newTaskUiList, hasFocus)
     }
 
     private fun Task.toUi(
@@ -339,13 +329,26 @@ class DailyTasksPageViewModel(
         )
     }
 
+    private fun List<Task>.sortTasks(): List<Task> {
+        return taskSorter.sort(this)
+    }
+
+    private fun List<Task>.ensureEmptyTask(dateForPage: LocalDate): List<Task> {
+        return emptyTaskEnsurer.ensure(this, dateForPage)
+    }
+
     companion object {
         fun factory(
-            tasksUseCase: TasksUseCase, dateForPage: LocalDate
+            tasksUseCase: TasksUseCase,
+            taskSorter: TaskSorter,
+            emptyTaskEnsurer: EmptyTaskEnsurer,
+            dateForPage: LocalDate
         ): ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 DailyTasksPageViewModel(
                     tasksUseCase = tasksUseCase,
+                    taskSorter = taskSorter,
+                    emptyTaskEnsurer = emptyTaskEnsurer,
                     dateForPage = dateForPage,
                     savedStateHandle = createSavedStateHandle()
                 )

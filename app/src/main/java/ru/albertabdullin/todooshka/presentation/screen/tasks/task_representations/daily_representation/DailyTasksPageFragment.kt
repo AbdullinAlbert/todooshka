@@ -1,7 +1,6 @@
 package ru.albertabdullin.todooshka.presentation.screen.tasks.task_representations.daily_representation
 
 import android.os.Bundle
-import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -44,6 +43,8 @@ class DailyTasksPageFragment : Fragment() {
     private val dailyTasksPageViewModel: DailyTasksPageViewModel by viewModels {
         DailyTasksPageViewModel.factory(
             tasksUseCase = diContainer().getTasksUseCaseInstance(),
+            taskSorter = diContainer().getTaskSorterInstance(),
+            emptyTaskEnsurer = diContainer().getEmptyTaskEnsurerInstance(),
             dateForPage = LocalDate.ofEpochDay(requireArguments().getLong(DATE_KEY))
         )
     }
@@ -99,6 +100,7 @@ class DailyTasksPageFragment : Fragment() {
                                 if (isKeyboardVisible()) hideKeyboard()
                                 dailyTasksPageViewModel.onTaskWorkReadMode()
                             }
+
                             TaskTrackerWorkMode.EDIT -> dailyTasksPageViewModel.onTaskWorkEditMode()
                             TaskTrackerWorkMode.SEARCH -> Unit
                         }

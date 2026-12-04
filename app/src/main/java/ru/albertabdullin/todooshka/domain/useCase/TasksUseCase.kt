@@ -20,23 +20,6 @@ class TasksUseCase(
         return taskRepository.getTasks(currentDate)
     }
 
-    private fun newTask(
-        id: Int,
-        startOn: LocalDate,
-        description: String = ""
-    ): Task {
-        return Task(
-            id = id,
-            origin = Origin.NEW,
-            description = description,
-            startOn = startOn,
-            completedOn = null,
-            durationDays = 1,
-            sort = 0,
-            subtasks = emptyList()
-        )
-    }
-
     fun deleteTaskAtEditMode(
         currentTasksList: List<Task>,
         deletedTaskId: Int,
@@ -129,8 +112,14 @@ class TasksUseCase(
         newTaskDescription: String,
         currentDate: LocalDate
     ): TaskAdded {
+        val maxSortNo = currentTasksList.maxOfOrNull { it.sort }
         val newTask =
-            newTask(id = newTaskId, description = newTaskDescription, startOn = currentDate)
+            Task.newTask(
+                id = newTaskId,
+                description = newTaskDescription,
+                startOn = currentDate,
+                sort = if (maxSortNo == null) 0 else maxSortNo + 1
+            )
         val tempTasksList = currentTasksList.toMutableList()
         val currentSubmittedTask = tempTasksList[submittedTaskPosition]
         val updatedSubmittedTask = currentSubmittedTask.copy(description = currentTaskDescription)

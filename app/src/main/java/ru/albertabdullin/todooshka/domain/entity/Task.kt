@@ -11,4 +11,24 @@ data class Task(
     val durationDays: Int,
     val sort: Int,
     val subtasks: List<Subtask>
-)
+) {
+    companion object {
+        fun newTask(
+            id: Int,
+            startOn: LocalDate,
+            description: String = "",
+            sort: Int
+        ): Task {
+            return Task(
+                id = id,
+                origin = Origin.NEW,
+                description = description,
+                startOn = startOn,
+                completedOn = null,
+                durationDays = 1,
+                sort = sort,
+                subtasks = emptyList()
+            )
+        }
+    }
+}
