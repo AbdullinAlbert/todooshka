@@ -77,6 +77,7 @@ class DailyTasksPageViewModel(
         viewModelScope.launch {
             fetchTasks()
         }
+        фывфыв
     }
 
     fun getActiveTaskPosition(): Int {
