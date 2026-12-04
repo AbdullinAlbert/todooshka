@@ -215,10 +215,9 @@ class DailyTasksPageViewModel(
             is SaveTaskResultError -> TODO()
             is SaveTaskResultInvalidData -> TODO()
             is SaveTaskResultNoChanged -> {
-                val hasFocus = _tasksList.value.any { it.focusable }
                 _tasksList.emit(
                     createNewTaskUiList(
-                        newDomainTaskList = dbSnapshotTasks, hasFocus = hasFocus
+                        newDomainTaskList = dbSnapshotTasks, hasFocus = false
                     )
                 )
                 _saveTasksResultEvents.emit(TasksSavingSuccess)
