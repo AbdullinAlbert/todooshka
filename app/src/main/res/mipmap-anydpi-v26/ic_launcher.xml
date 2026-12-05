@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-    <monochrome android:drawable="@drawable/todooshka_icon_foreground" />
+    <monochrome android:drawable="@color/todooshka_icon_background" />
     <background android:drawable="@color/todooshka_icon_background" />
-    <foreground android:drawable="@drawable/todooshka_icon_foreground" />
+    <foreground android:drawable="@drawable/todooshka_icon" />
 </adaptive-icon>
