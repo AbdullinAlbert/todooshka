@@ -15,7 +15,9 @@ fun TaskRelation.toDomainTask(): Task {
         startOn = task.startOn,
         durationDays = task.durationDays,
         sort = task.sort,
-        subtasks = subtasks.map { it.toDomain() }
+        subtasks = subtasks.map { it.toDomain() },
+        createdAt = task.createdAt,
+        completedAt = task.completedAt
     )
 }
 
@@ -26,6 +28,8 @@ fun Subtask.toDomain(): DomainSubtask {
         taskId = taskId,
         description = description,
         completedOn = completedOn,
-        sort = sort
+        sort = sort,
+        createdAt = createdAt,
+        completedAt = completedAt,
     )
 }

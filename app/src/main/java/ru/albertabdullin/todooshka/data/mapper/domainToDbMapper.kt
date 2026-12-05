@@ -10,6 +10,8 @@ fun Task.toDbEntity(isNew: Boolean = false): DbTask {
         completedOn = completedOn,
         startOn = startOn,
         durationDays = durationDays,
-        sort = sort
+        sort = sort,
+        createdAt = createdAt,
+        completedAt = completedAt
     )
 }

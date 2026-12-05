@@ -271,7 +271,9 @@ class DailyTasksPageViewModel(
             descriptionVersion = updateDescriptionVersion,
             selectionPosition = selectionPos,
             subtasks = subtasks.map { it.toUi(updateDescriptionVersion = updateDescriptionVersion) },
-            focusable = isFocusable
+            focusable = isFocusable,
+            createdAt = createdAt,
+            completedAt = completedAt
         )
     }
 
@@ -302,7 +304,9 @@ class DailyTasksPageViewModel(
             descriptionVersion = updateDescriptionVersion,
             completedOn = completedOn,
             sort = sort,
-            selectionPosition = selectionPos
+            selectionPosition = selectionPos,
+            createdAt = createdAt,
+            completedAt = completedAt,
         )
     }
 
@@ -315,7 +319,10 @@ class DailyTasksPageViewModel(
             completedOn = completedOn,
             durationDays = durationDays,
             sort = sort,
-            subtasks = subtasks.map { it.toDomain() })
+            subtasks = subtasks.map { it.toDomain() },
+            createdAt = createdAt,
+            completedAt = completedAt
+        )
     }
 
     private fun SubtaskUi.toDomain(): Subtask {
@@ -325,7 +332,9 @@ class DailyTasksPageViewModel(
             taskId = taskId,
             description = description,
             completedOn = completedOn,
-            sort = sort
+            sort = sort,
+            createdAt = createdAt,
+            completedAt = completedAt,
         )
     }
 

@@ -1,6 +1,8 @@
 package ru.albertabdullin.todooshka.presentation.screen.tasks.model
 
+import java.time.Instant
 import java.time.LocalDate
+import java.time.OffsetDateTime
 
 data class SubtaskUi(
     val id: Int,
@@ -11,6 +13,8 @@ data class SubtaskUi(
     val completedOn: LocalDate?,
     val sort: Int,
     val selectionPosition: Int,
+    val createdAt: Instant,
+    val completedAt: OffsetDateTime?,
 ) {
     val isCompleted: Boolean
         get() = completedOn != null

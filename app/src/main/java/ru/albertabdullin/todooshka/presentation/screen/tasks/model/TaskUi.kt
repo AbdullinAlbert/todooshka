@@ -1,6 +1,8 @@
 package ru.albertabdullin.todooshka.presentation.screen.tasks.model
 
+import java.time.Instant
 import java.time.LocalDate
+import java.time.OffsetDateTime
 
 data class TaskUi(
     val id: Int,
@@ -14,6 +16,8 @@ data class TaskUi(
     val selectionPosition: Int = -1,
     val subtasks: List<SubtaskUi>,
     val focusable: Boolean,
+    val createdAt: Instant,
+    val completedAt: OffsetDateTime?,
 ) {
     val isGroupTask: Boolean
         get() = subtasks.isNotEmpty()
@@ -32,7 +36,9 @@ data class TaskUi(
                 description = "",
                 sort = 0,
                 focusable = focusable,
-                subtasks = emptyList()
+                subtasks = emptyList(),
+                createdAt = Instant.now(),
+                completedAt = null
             )
         }
     }
