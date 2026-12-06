@@ -15,6 +15,7 @@ import androidx.core.animation.doOnEnd
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.doOnPreDraw
 import com.google.android.material.checkbox.MaterialCheckBox
 import ru.albertabdullin.todooshka.R
 
@@ -152,15 +153,16 @@ class SimpleTaskFormView @JvmOverloads constructor(
     }
 
     fun requestFocusOnTask(selectionPosition: Int, window: Window) {
-        if (taskDescriptionEditText.requestFocus()) {
-            val selection = if (selectionPosition < 0) taskDescriptionEditText.text?.length ?: 0
-            else selectionPosition
-
-            taskDescriptionEditText.setSelection(selection)
-            WindowCompat.getInsetsController(
-                window,
-                taskDescriptionEditText
-            ).show(WindowInsetsCompat.Type.ime())
+        val selection = if (selectionPosition < 0) taskDescriptionEditText.text?.length ?: 0
+        else selectionPosition
+        taskDescriptionEditText.setSelection(selection)
+        taskDescriptionEditText.doOnPreDraw {
+            if (taskDescriptionEditText.requestFocus()) {
+                WindowCompat.getInsetsController(
+                    window,
+                    taskDescriptionEditText
+                ).show(WindowInsetsCompat.Type.ime())
+            }
         }
     }
 
