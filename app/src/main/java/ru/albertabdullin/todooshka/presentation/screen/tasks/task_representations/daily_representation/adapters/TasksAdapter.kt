@@ -1,6 +1,5 @@
 package ru.albertabdullin.todooshka.presentation.screen.tasks.task_representations.daily_representation.adapters
 
-import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -61,13 +60,11 @@ class TasksAdapter(
     }
 
     override fun onBindViewHolder(holder: TaskViewHolder, position: Int, payloads: List<Any?>) {
-        val item = getItem(position)
-        if (item.id == 63) {
-            Log.d(TasksAdapter::class.simpleName, "payloads = $payloads, task = $item")
-        }
         if (payloads.isEmpty()) holder.bind(getItem(position))
-        val changes = payloads.filterIsInstance<Set<Payload>>().flatten().toSet()
-        holder.bind(getItem(position), changes)
+        else {
+            val changes = payloads.filterIsInstance<Set<Payload>>().flatten().toSet()
+            holder.bind(getItem(position), changes)
+        }
     }
 
     inner class SimpleTaskViewHolder(private val binding: SimpleTaskFormItemBinding) :
