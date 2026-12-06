@@ -73,9 +73,9 @@ class TasksAdapter(
             binding.simpleTaskForm.setTaskDescription(task.description)
             binding.simpleTaskForm.setCheckTask(task.isCompleted)
             binding.simpleTaskForm.onCheckTaskClick = { isChecked ->
-                taskEventListener.onCompleteTask(task.id, isChecked)
+                taskEventListener.onCompleteTask(task.id, isChecked, bindingAdapterPosition)
             }
-            binding.simpleTaskForm.onRequestFocusAtTaskDescription = { hasFocus ->
+            binding.simpleTaskForm.onTaskDescriptionFocusChangeListener = { hasFocus ->
                 taskEventListener.onFocusChangeListener(task.id, hasFocus)
             }
             binding
@@ -171,7 +171,7 @@ interface TaskEventListener {
         submittedTaskDescriptionPart2: String
     )
 
-    fun onCompleteTask(taskId: Int, isChecked: Boolean)
+    fun onCompleteTask(taskId: Int, isChecked: Boolean, position: Int)
     fun onDeleteTask(taskId: Int, taskDescription: String)
     fun onTaskDescriptionChanged(taskId: Int, taskDescription: String)
     fun onEditTextClickListener(taskId: Int)

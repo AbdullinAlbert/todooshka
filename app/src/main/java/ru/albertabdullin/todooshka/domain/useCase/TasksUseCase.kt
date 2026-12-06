@@ -125,7 +125,8 @@ class TasksUseCase(
         val updatedSubmittedTask = currentSubmittedTask.copy(description = currentTaskDescription)
         tempTasksList[submittedTaskPosition] = updatedSubmittedTask
         tempTasksList.add(newTaskPosition, newTask)
-        return TaskAdded(newTasksList = tempTasksList, newTaskId)
+        val newTasksList = tempTasksList.mapIndexed { index, task -> task.copy(sort = index) }
+        return TaskAdded(newTasksList = newTasksList, newTaskId)
     }
 
     suspend fun saveTasks(

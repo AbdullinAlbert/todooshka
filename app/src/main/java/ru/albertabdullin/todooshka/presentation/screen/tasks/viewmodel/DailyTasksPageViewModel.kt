@@ -75,7 +75,7 @@ class DailyTasksPageViewModel(
     }
 
     fun getActiveTaskPosition(): Int {
-        return _tasksList.value.indexOfFirst { task -> task.id == activeTaskId }
+        return  _tasksList.value.indexOfFirst { task -> task.id == activeTaskId }
     }
 
     fun isActiveTask(task: TaskUi): Boolean {

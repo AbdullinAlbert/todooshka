@@ -40,6 +40,8 @@ class DailyTasksPageFragment : Fragment() {
 
     private var tasksAdapter: TasksAdapter? = null
 
+    private var shouldRestoreTopPosition = false
+
     private val dailyTasksPageViewModel: DailyTasksPageViewModel by viewModels {
         DailyTasksPageViewModel.factory(
             tasksUseCase = diContainer().getTasksUseCaseInstance(),
@@ -98,7 +100,6 @@ class DailyTasksPageFragment : Fragment() {
                         when (it) {
                             TaskTrackerWorkMode.READ -> {
                                 if (isKeyboardVisible()) hideKeyboard()
-                                dailyTasksPageViewModel.onTaskWorkReadMode()
                             }
 
                             TaskTrackerWorkMode.EDIT -> dailyTasksPageViewModel.onTaskWorkEditMode()
@@ -138,7 +139,8 @@ class DailyTasksPageFragment : Fragment() {
                     )
                 }
 
-                override fun onCompleteTask(taskId: Int, isChecked: Boolean) {
+                override fun onCompleteTask(taskId: Int, isChecked: Boolean, position: Int) {
+                    shouldRestoreTopPosition = (position == 0 && isChecked)
                     dailyTasksPageViewModel.onTaskCompleted(
                         taskId,
                         isChecked = isChecked,
@@ -184,11 +186,17 @@ class DailyTasksPageFragment : Fragment() {
                         val binding = _binding ?: return@submitList
                         val layoutManager = binding.tasksList.layoutManager as? LinearLayoutManager
                             ?: return@submitList
-                        val pos = dailyTasksPageViewModel.getActiveTaskPosition()
-                        if (pos < 0) return@submitList
-                        val view = layoutManager.findViewByPosition(pos)
-                        if (view == null) {
-                            layoutManager.scrollToPosition(pos)
+                        if (shouldRestoreTopPosition) {
+                            shouldRestoreTopPosition = false
+                            layoutManager.scrollToPosition(0)
+                        }
+                        else {
+                            val pos = dailyTasksPageViewModel.getActiveTaskPosition()
+                            if (pos < 0) return@submitList
+                            val view = layoutManager.findViewByPosition(pos)
+                            if (view == null) {
+                                layoutManager.scrollToPosition(pos)
+                            }
                         }
                     }
                 }

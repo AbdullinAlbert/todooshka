@@ -7,9 +7,7 @@ import android.graphics.Paint
 import android.text.Editable
 import android.text.TextWatcher
 import android.util.AttributeSet
-import android.util.Log
 import android.view.LayoutInflater
-import android.view.View
 import android.view.Window
 import android.widget.FrameLayout
 import androidx.appcompat.widget.AppCompatImageView
@@ -32,7 +30,7 @@ class SimpleTaskFormView @JvmOverloads constructor(
 
     var onCheckTaskClick: ((Boolean) -> Unit)? = null
 
-    var onRequestFocusAtTaskDescription: ((Boolean) -> Unit)? = null
+    var onTaskDescriptionFocusChangeListener: ((Boolean) -> Unit)? = null
 
     var onEditTextClickListener: (() -> Unit)? = null
 
@@ -49,10 +47,15 @@ class SimpleTaskFormView @JvmOverloads constructor(
     private val checkbox: MaterialCheckBox
         get() = _checkbox!!
 
+    private var isProgrammaticTextChange = true
+
+
     private val textWatcher = object : TextWatcher {
         override fun afterTextChanged(s: Editable?) {
             updateTaskFormState()
-            if (s != null) onTextChanged?.invoke(s.toString())
+            if (!isProgrammaticTextChange) {
+                if (s != null) onTextChanged?.invoke(s.toString())
+            }
         }
 
         override fun beforeTextChanged(
@@ -82,7 +85,11 @@ class SimpleTaskFormView @JvmOverloads constructor(
         }
 
         taskDescriptionEditText.onFocusChangeListener =
-            OnFocusChangeListener { _, hasFocus -> onRequestFocusAtTaskDescription?.invoke(hasFocus) }
+            OnFocusChangeListener { _, hasFocus ->
+                onTaskDescriptionFocusChangeListener?.invoke(
+                    hasFocus
+                )
+            }
 
         taskDescriptionEditText.setOnClickListener {
             onEditTextClickListener?.invoke()
@@ -95,8 +102,10 @@ class SimpleTaskFormView @JvmOverloads constructor(
         taskDescriptionEditText.addTextChangedListener(textWatcher)
 
         checkbox.setOnCheckedChangeListener { _, isChecked ->
-            updateTaskFormState()
-            onCheckTaskClick?.invoke(isChecked)
+
+        }
+        checkbox.setOnClickListener {
+            onCheckTaskClick?.invoke(checkbox.isChecked)
         }
     }
 
@@ -125,13 +134,12 @@ class SimpleTaskFormView @JvmOverloads constructor(
     }
 
     fun setTaskDescription(description: String) {
-        checkbox.isEnabled = description.isNotBlank()
-        if (taskDescriptionEditText.text?.toString() != description) {
-            taskDescriptionEditText.removeTextChangedListener(textWatcher)
+        try {
+            isProgrammaticTextChange = true
             taskDescriptionEditText.setText(description)
-            taskDescriptionEditText.addTextChangedListener(textWatcher)
+        } finally {
+            isProgrammaticTextChange = false
         }
-        updateTaskFormState()
     }
 
     fun setCheckTask(isChecked: Boolean) {
