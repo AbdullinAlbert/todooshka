@@ -20,12 +20,12 @@
 
     <androidx.cardview.widget.CardView
         android:id="@+id/navigation_bar_card"
-        android:layout_width="0dp"
+        android:layout_width="196dp"
         android:layout_height="wrap_content"
         app:cardCornerRadius="128dp"
         app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="@+id/right_border"
-        app:layout_constraintStart_toStartOf="@+id/left_border">
+        app:layout_constraintEnd_toEndOf="@+id/center_border"
+        app:layout_constraintStart_toStartOf="@+id/center_border">
 
         <com.google.android.material.bottomnavigation.BottomNavigationView
             android:id="@+id/main_bottom_navigation"
@@ -33,7 +33,7 @@
             android:layout_height="wrap_content"
             android:background="@color/white"
             android:minHeight="54dp"
-            android:paddingHorizontal="16dp"
+            android:paddingHorizontal="0dp"
             app:itemPaddingBottom="6dp"
             app:itemPaddingTop="4dp"
             app:itemTextAppearanceActive="@style/TextAppearance.Todooshka.BottomNavLabel"
@@ -43,18 +43,25 @@
     </androidx.cardview.widget.CardView>
 
     <androidx.constraintlayout.widget.Guideline
-        android:id="@+id/right_border"
+        android:id="@+id/center_border"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        app:layout_constraintGuide_percent="0.95" />
+        app:layout_constraintGuide_percent="0.5" />
 
-    <androidx.constraintlayout.widget.Guideline
-        android:id="@+id/left_border"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        app:layout_constraintGuide_percent="0.05" />
+<!--    <androidx.constraintlayout.widget.Guideline-->
+<!--        android:id="@+id/right_border"-->
+<!--        android:layout_width="wrap_content"-->
+<!--        android:layout_height="wrap_content"-->
+<!--        android:orientation="vertical"-->
+<!--        app:layout_constraintGuide_percent="0.95" />-->
+
+<!--    <androidx.constraintlayout.widget.Guideline-->
+<!--        android:id="@+id/left_border"-->
+<!--        android:layout_width="wrap_content"-->
+<!--        android:layout_height="wrap_content"-->
+<!--        android:orientation="vertical"-->
+<!--        app:layout_constraintGuide_percent="0.05" />-->
 
 
 </androidx.constraintlayout.widget.ConstraintLayout>

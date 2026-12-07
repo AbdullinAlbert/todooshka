@@ -9,6 +9,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.doOnLayout
 import androidx.core.view.doOnNextLayout
+import androidx.core.view.doOnPreDraw
 import androidx.core.view.updatePadding
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
@@ -42,6 +43,8 @@ class DailyTasksPageFragment : Fragment() {
 
     private var shouldRestoreTopPosition = false
 
+    private var hasUserClosedKeyboard = false
+
     private val dailyTasksPageViewModel: DailyTasksPageViewModel by viewModels {
         DailyTasksPageViewModel.factory(
             tasksUseCase = diContainer().getTasksUseCaseInstance(),
@@ -52,12 +55,10 @@ class DailyTasksPageFragment : Fragment() {
     }
 
     private val taskContainerViewModel: TaskContainerViewModel by viewModels(
-        ownerProducer = { requireParentFragment().requireParentFragment() }
-    )
+        ownerProducer = { requireParentFragment().requireParentFragment() })
 
     private val mainActivityViewModel: MainActivityViewModel by viewModels(
-        ownerProducer = { requireActivity() }
-    )
+        ownerProducer = { requireActivity() })
 
     companion object {
 
@@ -71,6 +72,7 @@ class DailyTasksPageFragment : Fragment() {
         }
 
         private const val DATE_KEY: String = "DATE_KEY"
+        private const val HAS_USER_CLOSED_KEYBOARD_KEY = "HAS_USER_CLOSED_KEYBOARD_KEY"
     }
 
     override fun onCreateView(
@@ -82,6 +84,9 @@ class DailyTasksPageFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        hasUserClosedKeyboard = savedInstanceState?.run {
+            getBoolean(HAS_USER_CLOSED_KEYBOARD_KEY)
+        } ?: false
         setupTasksList()
         subscribeToTaskList()
         subscribeToSaveTasksResult()
@@ -94,18 +99,17 @@ class DailyTasksPageFragment : Fragment() {
     private fun subscribeOnTaskTrackerWorkMode() {
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-                taskContainerViewModel.taskTrackerMode
-                    .map { it.taskTrackerWorkMode }
-                    .collect {
-                        when (it) {
-                            TaskTrackerWorkMode.READ -> {
-                                if (isKeyboardVisible()) hideKeyboard()
-                            }
-
-                            TaskTrackerWorkMode.EDIT -> dailyTasksPageViewModel.onTaskWorkEditMode()
-                            TaskTrackerWorkMode.SEARCH -> Unit
+                taskContainerViewModel.taskTrackerMode.map { it.taskTrackerWorkMode }.collect {
+                    when (it) {
+                        TaskTrackerWorkMode.READ -> {
+                            if (isKeyboardVisible()) hideKeyboard()
+                            hasUserClosedKeyboard = false
                         }
+
+                        TaskTrackerWorkMode.EDIT -> dailyTasksPageViewModel.onTaskWorkEditMode()
+                        TaskTrackerWorkMode.SEARCH -> Unit
                     }
+                }
             }
         }
     }
@@ -117,8 +121,7 @@ class DailyTasksPageFragment : Fragment() {
 
     private fun hideKeyboard() {
         WindowCompat.getInsetsController(
-            requireActivity().window,
-            binding.root
+            requireActivity().window, binding.root
         ).hide(WindowInsetsCompat.Type.ime())
     }
 
@@ -133,10 +136,18 @@ class DailyTasksPageFragment : Fragment() {
                     submittedTaskDescriptionPart2: String
                 ) {
                     dailyTasksPageViewModel.onTaskSubmitted(
-                        taskId,
-                        submittedTaskDescriptionPart1,
-                        submittedTaskDescriptionPart2
+                        taskId, submittedTaskDescriptionPart1, submittedTaskDescriptionPart2
                     )
+                }
+
+                override fun onTaskRequestKeyboard(view: View) {
+                    view.doOnPreDraw {
+                        if (view.requestFocus() &&  !hasUserClosedKeyboard) {
+                            WindowCompat.getInsetsController(
+                                requireActivity().window, view
+                            ).show(WindowInsetsCompat.Type.ime())
+                        }
+                    }
                 }
 
                 override fun onCompleteTask(taskId: Int, isChecked: Boolean, position: Int) {
@@ -170,11 +181,17 @@ class DailyTasksPageFragment : Fragment() {
                 }
             },
             isActiveTask = dailyTasksPageViewModel::isActiveTask,
-            windowProvider = requireActivity()::getWindow
         )
         binding.tasksList.adapter = tasksAdapter
         binding.tasksList.layoutManager =
             LinearLayoutManager(requireContext(), LinearLayoutManager.VERTICAL, false)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        hasUserClosedKeyboard =
+            taskContainerViewModel.taskTrackerMode.value.taskTrackerWorkMode == TaskTrackerWorkMode.EDIT && !isKeyboardVisible()
+        outState.putBoolean(HAS_USER_CLOSED_KEYBOARD_KEY, hasUserClosedKeyboard)
     }
 
     private fun subscribeToTaskList() {
@@ -189,8 +206,7 @@ class DailyTasksPageFragment : Fragment() {
                         if (shouldRestoreTopPosition) {
                             shouldRestoreTopPosition = false
                             layoutManager.scrollToPosition(0)
-                        }
-                        else {
+                        } else {
                             val pos = dailyTasksPageViewModel.getActiveTaskPosition()
                             if (pos < 0) return@submitList
                             val view = layoutManager.findViewByPosition(pos)
@@ -227,8 +243,7 @@ class DailyTasksPageFragment : Fragment() {
     private fun subscribeToBottomNavigationTopCoordinate() {
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                mainActivityViewModel.bottomNavigationCardTopCoordinate
-                    .filter { it > 0 }
+                mainActivityViewModel.bottomNavigationCardTopCoordinate.filter { it > 0 }
                     .collect { bottomNavigationCardTopCoordinate ->
                         binding.tasksList.doOnLayout {
                             val location = IntArray(2)
@@ -251,13 +266,12 @@ class DailyTasksPageFragment : Fragment() {
     private fun subscribeToAppBarItemMenuClicks() {
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-                taskContainerViewModel.appBarItemMenuEvent
-                    .collect {
-                        when (it) {
-                            BackButtonIsClicked -> dailyTasksPageViewModel.onBackButtonIsClicked()
-                            SaveButtonIsClicked -> dailyTasksPageViewModel.onSaveTasksButtonIsClicked()
-                        }
+                taskContainerViewModel.appBarItemMenuEvent.collect {
+                    when (it) {
+                        BackButtonIsClicked -> dailyTasksPageViewModel.onBackButtonIsClicked()
+                        SaveButtonIsClicked -> dailyTasksPageViewModel.onSaveTasksButtonIsClicked()
                     }
+                }
             }
         }
     }
@@ -265,12 +279,11 @@ class DailyTasksPageFragment : Fragment() {
     private fun subscribeToSaveTasksResult() {
         viewLifecycleOwner.lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.RESUMED) {
-                dailyTasksPageViewModel.saveTasksResultEvents
-                    .collect {
-                        if (it is DailyTasksPageViewModel.SaveTasksResultStub) return@collect
-                        taskContainerViewModel.onTasksSaved()
-                        dailyTasksPageViewModel.saveTaskResultEventIsHandled()
-                    }
+                dailyTasksPageViewModel.saveTasksResultEvents.collect {
+                    if (it is DailyTasksPageViewModel.SaveTasksResultStub) return@collect
+                    taskContainerViewModel.onTasksSaved()
+                    dailyTasksPageViewModel.saveTaskResultEventIsHandled()
+                }
             }
         }
     }

@@ -7,17 +7,17 @@
         android:title="@string/tasks"
         app:showAsAction="always" />
 
-    <item
-        android:id="@+id/assistant"
-        android:icon="@drawable/person_24dp"
-        android:title="@string/assistant"
-        app:showAsAction="always" />
+<!--    <item-->
+<!--        android:id="@+id/assistant"-->
+<!--        android:icon="@drawable/person_24dp"-->
+<!--        android:title="@string/assistant"-->
+<!--        app:showAsAction="always" />-->
 
-    <item
-        android:id="@+id/notes"
-        android:icon="@drawable/stylus_24dp"
-        android:title="@string/notes"
-        app:showAsAction="always" />
+<!--    <item-->
+<!--        android:id="@+id/notes"-->
+<!--        android:icon="@drawable/stylus_24dp"-->
+<!--        android:title="@string/notes"-->
+<!--        app:showAsAction="always" />-->
     <item
         android:id="@+id/settings"
         android:icon="@drawable/settings_24dp"

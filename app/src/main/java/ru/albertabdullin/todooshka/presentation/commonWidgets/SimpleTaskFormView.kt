@@ -8,6 +8,7 @@ import android.text.Editable
 import android.text.TextWatcher
 import android.util.AttributeSet
 import android.view.LayoutInflater
+import android.view.View
 import android.view.Window
 import android.widget.FrameLayout
 import androidx.appcompat.widget.AppCompatImageView
@@ -34,6 +35,8 @@ class SimpleTaskFormView @JvmOverloads constructor(
     var onTaskDescriptionFocusChangeListener: ((Boolean) -> Unit)? = null
 
     var onEditTextClickListener: (() -> Unit)? = null
+
+    var onKeyboardRequestListener: ((View) -> Unit)? = null
 
     private var _taskDescriptionEditText: TaskEditText? = null
     private val taskDescriptionEditText: TaskEditText
@@ -152,18 +155,12 @@ class SimpleTaskFormView @JvmOverloads constructor(
         taskDescriptionEditText.isFocusableInTouchMode = isFocusable
     }
 
-    fun requestFocusOnTask(selectionPosition: Int, window: Window) {
+
+    fun setSelectionPosition(selectionPosition: Int) {
         val selection = if (selectionPosition < 0) taskDescriptionEditText.text?.length ?: 0
         else selectionPosition
         taskDescriptionEditText.setSelection(selection)
-        taskDescriptionEditText.doOnPreDraw {
-            if (taskDescriptionEditText.requestFocus()) {
-                WindowCompat.getInsetsController(
-                    window,
-                    taskDescriptionEditText
-                ).show(WindowInsetsCompat.Type.ime())
-            }
-        }
+        onKeyboardRequestListener?.invoke(taskDescriptionEditText)
     }
 
     fun clearFocusOnTask() {

@@ -12,12 +12,12 @@ class MainViewPagerAdapter(activity: AppCompatActivity) : FragmentStateAdapter(a
     override fun createFragment(position: Int): Fragment {
         return when(position) {
             0 -> TaskContainerFragment()
-            1 -> Assistant()
-            2 -> NotesFragment()
-            3 -> SettingsFragment()
+//            1 -> Assistant()
+//            2 -> NotesFragment()
+            1 -> SettingsFragment()
             else -> throw RuntimeException("incorrect position: $position")
         }
     }
 
-    override fun getItemCount() = 4
+    override fun getItemCount() = 2
 }

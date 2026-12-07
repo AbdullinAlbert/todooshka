@@ -3,7 +3,6 @@ package ru.albertabdullin.todooshka.presentation.screen.tasks.task_representatio
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.view.Window
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
@@ -14,7 +13,6 @@ import ru.albertabdullin.todooshka.presentation.screen.tasks.model.TaskUi
 class TasksAdapter(
     private val taskEventListener: TaskEventListener,
     private val isActiveTask: (TaskUi) -> Boolean,
-    private val windowProvider: () -> Window
 ) : ListAdapter<TaskUi, TasksAdapter.TaskViewHolder>(TaskDiffCallback) {
 
     private val simpleTaskViewType = 0
@@ -72,6 +70,9 @@ class TasksAdapter(
         override fun bind(task: TaskUi) {
             binding.simpleTaskForm.setTaskDescription(task.description)
             binding.simpleTaskForm.setCheckTask(task.isCompleted)
+            binding.simpleTaskForm.onKeyboardRequestListener = { view ->
+                taskEventListener.onTaskRequestKeyboard(view)
+            }
             binding.simpleTaskForm.onCheckTaskClick = { isChecked ->
                 taskEventListener.onCompleteTask(task.id, isChecked, bindingAdapterPosition)
             }
@@ -101,7 +102,7 @@ class TasksAdapter(
 
         private fun focusSettings(task: TaskUi) {
             if (isActiveTask(task)) {
-                binding.simpleTaskForm.requestFocusOnTask(task.selectionPosition, windowProvider())
+                binding.simpleTaskForm.setSelectionPosition(task.selectionPosition)
             } else {
                 binding.simpleTaskForm.clearFocusOnTask()
             }
@@ -171,6 +172,7 @@ interface TaskEventListener {
         submittedTaskDescriptionPart2: String
     )
 
+    fun onTaskRequestKeyboard(view: View)
     fun onCompleteTask(taskId: Int, isChecked: Boolean, position: Int)
     fun onDeleteTask(taskId: Int, taskDescription: String)
     fun onTaskDescriptionChanged(taskId: Int, taskDescription: String)

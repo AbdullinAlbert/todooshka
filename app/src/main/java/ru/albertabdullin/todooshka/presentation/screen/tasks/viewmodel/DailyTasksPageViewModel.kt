@@ -41,7 +41,11 @@ class DailyTasksPageViewModel(
     val taskList: StateFlow<List<TaskUi>> = _tasksList
 
     private val defaultActiveTaskId = -1
-    private var activeTaskId: Int = defaultActiveTaskId
+    private var activeTaskId: Int
+        get() = savedStateHandle.get<Int>(ACTIVE_TASK_ID_KEY) ?: defaultActiveTaskId
+        set(value) {
+            savedStateHandle[ACTIVE_TASK_ID_KEY] = value
+        }
     private var dbSnapshotTasks: List<Task> = emptyList()
 
     private val _saveTasksResultEvents = MutableStateFlow<SaveTasksResultEvent>(SaveTasksResultStub)
@@ -75,7 +79,7 @@ class DailyTasksPageViewModel(
     }
 
     fun getActiveTaskPosition(): Int {
-        return  _tasksList.value.indexOfFirst { task -> task.id == activeTaskId }
+        return _tasksList.value.indexOfFirst { task -> task.id == activeTaskId }
     }
 
     fun isActiveTask(task: TaskUi): Boolean {
@@ -354,6 +358,8 @@ class DailyTasksPageViewModel(
                 )
             }
         }
+
+        private const val ACTIVE_TASK_ID_KEY = "ACTIVE_TASK_ID_KEY"
     }
 
     sealed interface SaveTasksResultEvent
