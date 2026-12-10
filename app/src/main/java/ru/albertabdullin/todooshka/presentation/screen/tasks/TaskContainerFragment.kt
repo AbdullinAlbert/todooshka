@@ -234,8 +234,16 @@ class TaskContainerFragment : Fragment() {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 taskContainerViewModel.taskTrackerMode
                     .map { it.representationTaskTrackerMode }
-                    .distinctUntilChanged()
-                    .collect {
+                    .collect { mode ->
+                        val targetFragment = childFragmentManager
+                            .findFragmentByTag(mode.name)
+
+                        if (targetFragment != null &&
+                            targetFragment.isAdded &&
+                            !targetFragment.isHidden
+                        ) {
+                            return@collect
+                        }
                         val dailyFragment =
                             childFragmentManager.findFragmentByTag(
                                 RepresentationTaskTrackerMode.DAILY.name
@@ -245,7 +253,7 @@ class TaskContainerFragment : Fragment() {
                                 RepresentationTaskTrackerMode.WEEKLY.name
                             )
 
-                        when (it) {
+                        when (mode) {
                             RepresentationTaskTrackerMode.DAILY -> {
                                 if (dailyFragment == null) {
                                     initTasksRepresentation()
