@@ -142,7 +142,7 @@ class DailyTasksPageFragment : Fragment() {
 
                 override fun onTaskRequestKeyboard(view: View) {
                     view.doOnPreDraw {
-                        if (view.requestFocus() &&  !hasUserClosedKeyboard) {
+                        if (view.requestFocus() && !hasUserClosedKeyboard) {
                             WindowCompat.getInsetsController(
                                 requireActivity().window, view
                             ).show(WindowInsetsCompat.Type.ime())
@@ -223,16 +223,18 @@ class DailyTasksPageFragment : Fragment() {
     private fun subscribeToDateTabBottomCoordinate() {
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                taskContainerViewModel.dateTabBottomCoordinate.filter { it > 0 }
+                taskContainerViewModel.dateTabBottomCoordinate
+                    .filter { it > 0 }
                     .collect { dateTabBottomCoordinate ->
-                        val location = IntArray(2)
-                        binding.tasksList.getLocationInWindow(location)
-                        val tasksListTopPadding = (dateTabBottomCoordinate - location[1])
-                        if (binding.tasksList.paddingTop != tasksListTopPadding) {
-                            binding.tasksList.updatePadding(top = tasksListTopPadding)
-                            binding.tasksList.doOnNextLayout { tasksList ->
-                                tasksList.visibility = View.VISIBLE
-                                taskContainerViewModel.dateTabBottomCoordinateIsReceived()
+                        binding.tasksList.doOnLayout {
+                            val location = IntArray(2)
+                            binding.tasksList.getLocationInWindow(location)
+                            val tasksListTopPadding = (dateTabBottomCoordinate - location[1])
+                            if (binding.tasksList.paddingTop != tasksListTopPadding) {
+                                binding.tasksList.updatePadding(top = tasksListTopPadding)
+                                binding.tasksList.doOnNextLayout { tasksList ->
+                                    tasksList.visibility = View.VISIBLE
+                                }
                             }
                         }
                     }

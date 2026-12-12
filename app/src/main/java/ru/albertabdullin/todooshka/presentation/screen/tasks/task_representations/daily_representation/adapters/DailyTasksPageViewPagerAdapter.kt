@@ -6,10 +6,10 @@ import ru.albertabdullin.todooshka.domain.date_operations.DailyDateRange
 import ru.albertabdullin.todooshka.presentation.screen.tasks.task_representations.daily_representation.DailyTasksPageFragment
 
 class DailyTasksPageViewPagerAdapter(
+    var dailyDateRange: DailyDateRange,
     fragment: Fragment,
-    private val dailyDateRange: DailyDateRange
-) :
-    FragmentStateAdapter(fragment) {
+) : FragmentStateAdapter(fragment) {
+
     override fun createFragment(position: Int): Fragment {
         return DailyTasksPageFragment.getInstance(dailyDateRange.dateAt(position))
     }

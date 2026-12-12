@@ -10,7 +10,7 @@ import ru.albertabdullin.todooshka.presentation.screen.tasks.value_object.TabPro
 import java.time.LocalDate
 
 class RecyclerViewDailyAdapter(
-    private val dailyDateRange: DailyDateRange,
+    var dailyDateRange: DailyDateRange,
     private val tabPropertyValuesProvider: (LocalDate) -> TabPropertyValues,
     private val onDateClick: (LocalDate) -> Unit,
 ) : RecyclerView.Adapter<RecyclerViewDailyAdapter.DailyViewHolder>() {

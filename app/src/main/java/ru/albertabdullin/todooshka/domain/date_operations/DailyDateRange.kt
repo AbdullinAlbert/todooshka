@@ -3,7 +3,7 @@ package ru.albertabdullin.todooshka.domain.date_operations
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 
-data class DailyDateRange(
+class DailyDateRange(
     val previousFirstDate: LocalDate = LocalDate.MIN,
     val currentFirstDate: LocalDate = LocalDate.MIN,
 ) {
@@ -44,5 +44,24 @@ data class DailyDateRange(
                 count = ChronoUnit.DAYS.between(previousFirstDate, currentFirstDate).toInt()
             )
         }
+    }
+
+    fun copy(newLeftBoundDate: LocalDate): DailyDateRange {
+        return DailyDateRange(
+            previousFirstDate = currentFirstDate,
+            currentFirstDate = newLeftBoundDate
+        )
+    }
+
+    override fun equals(other: Any?): Boolean {
+        if (this === other) return true
+        if (other !is DailyDateRange) return false
+        return (this.currentFirstDate == other.currentFirstDate).and(this.previousFirstDate == other.previousFirstDate)
+    }
+
+    override fun hashCode(): Int {
+        var result = previousFirstDate.hashCode()
+        result = 31 * result + currentFirstDate.hashCode()
+        return result
     }
 }
