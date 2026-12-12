@@ -22,6 +22,10 @@ class DailyDateRange(
         return ChronoUnit.DAYS.between(currentFirstDate, date).toInt()
     }
 
+    fun isDateAtRange(date: LocalDate): Boolean {
+        return date in currentFirstDate..lastDate
+    }
+
     fun positionOf(dateEpoch: Long): Int {
         val date = LocalDate.ofEpochDay(dateEpoch)
         return ChronoUnit.DAYS.between(currentFirstDate, date).toInt()
