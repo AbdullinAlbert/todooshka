@@ -16,7 +16,6 @@ import ru.albertabdullin.todooshka.domain.useCase.EmptyTaskEnsurer
 import ru.albertabdullin.todooshka.domain.useCase.NoTaskDeleted
 import ru.albertabdullin.todooshka.domain.useCase.SaveTaskResultError
 import ru.albertabdullin.todooshka.domain.useCase.SaveTaskResultInvalidData
-import ru.albertabdullin.todooshka.domain.useCase.SaveTaskResultNoChanged
 import ru.albertabdullin.todooshka.domain.useCase.SaveTaskResultSaved
 import ru.albertabdullin.todooshka.domain.useCase.TaskAdded
 import ru.albertabdullin.todooshka.domain.useCase.TaskDeleted
@@ -207,9 +206,15 @@ class DailyTasksPageViewModel(
         )
         when (result) {
             is SaveTaskResultError -> TODO()
-            is SaveTaskResultInvalidData -> TODO()
-            is SaveTaskResultNoChanged -> _saveTasksResultEvents.emit(TasksSavingSuccess)
             is SaveTaskResultSaved -> _saveTasksResultEvents.emit(TasksSavingSuccess)
+            is SaveTaskResultInvalidData -> {
+                val updatedList = _tasksList.value.map {
+                    if (result.invalidTasks.contains(it.id)) {
+                        it.copy(isInvalid = true)
+                    } else it
+                }
+                _tasksList.emit(updatedList)
+            }
         }
     }
 

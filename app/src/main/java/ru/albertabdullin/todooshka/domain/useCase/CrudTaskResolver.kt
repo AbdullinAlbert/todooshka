@@ -8,74 +8,90 @@ class CrudTaskResolver {
         currentDbSnapshot: List<Task>,
         tasksFromUser: List<Task>,
     ): CrudTaskResolverResult {
-        val tasksFromUserWithoutEmptyNewTasks = tasksFromUser.filter { !(it.origin == Origin.NEW && it.description.isBlank()) }
-        if (tasksFromUserWithoutEmptyNewTasks.isEmpty() && currentDbSnapshot.isEmpty()) return NothingToSave
 
-        val invalidTaskIndex = tasksFromUserWithoutEmptyNewTasks.indexOfFirst { it.description.isBlank() }
-        if (invalidTaskIndex != -1) {
-            val taskWithInvalidData = tasksFromUser[invalidTaskIndex]
-            val taskFromDbIndex = currentDbSnapshot.indexOfFirst { it.id == taskWithInvalidData.id }
-            if (taskFromDbIndex != -1) return InvalidData(index = invalidTaskIndex)
-        }
         val helperCurrentDbSnapshotMap = currentDbSnapshot.associateBy { it.id }
+
         require(currentDbSnapshot.size == helperCurrentDbSnapshotMap.size) {
             "Duplicate task IDs in the database snapshot"
         }
-        val helperTasksFromUserMap = tasksFromUserWithoutEmptyNewTasks.associateBy { it.id }
-        require(tasksFromUserWithoutEmptyNewTasks.size == helperTasksFromUserMap.size) {
-            "Duplicate task IDs in the user snapshot"
+
+        val tasksFromUserHelperMap = tasksFromUser.associateBy { it.id }
+
+        require(tasksFromUser.size == tasksFromUserHelperMap.size) {
+            "Duplicate task IDs in the tasks from user"
         }
-        val tasksToAdd = resolveTasksToAdd(
+
+        val invalidTasks = tasksFromUser.filter { it.description.isBlank() }.map { it.id }.toSet()
+        if (invalidTasks.isNotEmpty()) return InvalidData(invalidTasks)
+
+        val validTasksFromUser =
+            tasksFromUser.filter { !(it.description.isEmpty().and(it.origin == Origin.NEW)) }
+        val helperValidTasksFromUserMap = validTasksFromUser.associateBy { it.id }
+
+        val (mapToDelete, mapToUpsert) = partitionTaskListToDeleteAndUpsert(
+            currentDbSnapshotMap = helperCurrentDbSnapshotMap,
+            validTasksFromUser = helperValidTasksFromUserMap
+        )
+
+        val tasksToInsert = resolveTasksToInsert(
             currentDbSnapshot = helperCurrentDbSnapshotMap,
-            tasksFromUser = helperTasksFromUserMap
+            tasksFromUser = mapToUpsert
         )
         val tasksToUpdate = resolveTasksToUpdate(
             currentDbSnapshot = helperCurrentDbSnapshotMap,
-            tasksFromUser = helperTasksFromUserMap
+            tasksFromUser = mapToUpsert
         )
-        val tasksToDelete = resolveTasksToDelete(
-            currentDbSnapshot = helperCurrentDbSnapshotMap,
-            tasksFromUser = helperTasksFromUserMap
-        )
+
         return AllowedForDb(
-            tasksToAdd = tasksToAdd,
+            tasksToAdd = tasksToInsert,
             tasksToUpdate = tasksToUpdate,
-            tasksToDelete = tasksToDelete
+            tasksToDelete = mapToDelete.values
         )
     }
 
-    private fun resolveTasksToAdd(
+    private fun partitionTaskListToDeleteAndUpsert(
+        currentDbSnapshotMap: Map<Int, Task>,
+        validTasksFromUser: Map<Int, Task>,
+    ): Pair<Map<Int, Task>, Map<Int, Task>> {
+        val mapToDelete = currentDbSnapshotMap.filter { dbEntry ->
+            val isTaskWithEmptyDescription =
+                validTasksFromUser.containsKey(dbEntry.key) && validTasksFromUser[dbEntry.key]!!.description.isEmpty()
+            val isDeletedTask = !validTasksFromUser.containsKey(dbEntry.key)
+            (isTaskWithEmptyDescription).or(isDeletedTask)
+        }
+        val mapToInsert =
+            validTasksFromUser.filter { userEntry -> !mapToDelete.containsKey(userEntry.key) }
+        return Pair(mapToDelete, mapToInsert)
+    }
+
+    private fun resolveTasksToInsert(
         currentDbSnapshot: Map<Int, Task>,
         tasksFromUser: Map<Int, Task>,
-    ): List<Task> {
-        return tasksFromUser.minus(currentDbSnapshot.keys).values.toList()
+    ): Collection<Task> {
+        return tasksFromUser.filter { userTask -> !currentDbSnapshot.containsKey(userTask.key) }.values
     }
 
     private fun resolveTasksToUpdate(
         currentDbSnapshot: Map<Int, Task>,
         tasksFromUser: Map<Int, Task>,
-    ): List<Task> {
-        val commonTasksIds = currentDbSnapshot.keys.intersect(tasksFromUser.keys)
-        return tasksFromUser.filter { commonTasksIds.contains(it.key) }.values.toList()
+    ): Collection<Task> {
+        return tasksFromUser.filter { entry ->
+            val originalTask = currentDbSnapshot[entry.key]
+            originalTask != null && originalTask != entry.value
+        }.values
     }
 
-    private fun resolveTasksToDelete(
-        currentDbSnapshot: Map<Int, Task>,
-        tasksFromUser: Map<Int, Task>,
-    ): List<Task> {
-        return currentDbSnapshot.minus(tasksFromUser.keys).values.toList()
-    }
 }
+
 
 sealed interface CrudTaskResolverResult
 
-data class AllowedForDb(
-    val tasksToAdd: List<Task>,
-    val tasksToUpdate: List<Task>,
-    val tasksToDelete: List<Task>
+data class InvalidData(
+    val invalidTasks: Set<Int>
 ) : CrudTaskResolverResult
 
-data object NothingToSave : CrudTaskResolverResult
-
-data class InvalidData(val index: Int) : CrudTaskResolverResult
-
+data class AllowedForDb(
+    val tasksToAdd: Collection<Task>,
+    val tasksToUpdate: Collection<Task>,
+    val tasksToDelete: Collection<Task>
+) : CrudTaskResolverResult

@@ -26,9 +26,9 @@ class TaskRepositoryImpl(
     }
 
     override suspend fun saveTasks(
-        simpleTasksToAdd: List<Task>,
-        simpleTasksToUpdate: List<Task>,
-        simpleTasksToDelete: List<Task>
+        simpleTasksToAdd: Collection<Task>,
+        simpleTasksToUpdate: Collection<Task>,
+        simpleTasksToDelete: Collection<Task>
     ) {
         taskDao.saveTasks(
             simpleTasksToAdd = simpleTasksToAdd.map { it.toDbEntity(isNew = true) },

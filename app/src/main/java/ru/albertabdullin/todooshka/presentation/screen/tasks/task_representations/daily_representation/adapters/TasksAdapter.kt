@@ -19,7 +19,11 @@ class TasksAdapter(
     private val groupTaskViewType = 1
 
     enum class Payload {
-        FOCUS_CHANGE, DESCRIPTION_CHANGE, CHECK_CHANGED, SELECTION_POSITION_CHANGED
+        FOCUS_CHANGE,
+        DESCRIPTION_CHANGE,
+        CHECK_CHANGED,
+        SELECTION_POSITION_CHANGED,
+        INVALID_FLAG_CHANGED
     }
 
     override fun getItemViewType(position: Int): Int {
@@ -69,6 +73,7 @@ class TasksAdapter(
         TaskViewHolder(binding.root) {
         override fun bind(task: TaskUi) {
             binding.simpleTaskForm.setTaskDescription(task.description)
+            binding.simpleTaskForm.setInvalidFlag(task.isInvalid)
             binding.simpleTaskForm.setCheckTask(task.isCompleted)
             binding.simpleTaskForm.onKeyboardRequestListener = { view ->
                 taskEventListener.onTaskRequestKeyboard(view)
@@ -122,6 +127,9 @@ class TasksAdapter(
             if (Payload.SELECTION_POSITION_CHANGED in payloads) {
                 focusSettings(task)
             }
+            if (Payload.INVALID_FLAG_CHANGED in payloads) {
+                binding.simpleTaskForm.setInvalidFlag(task.isInvalid)
+            }
         }
 
     }
@@ -159,6 +167,9 @@ class TasksAdapter(
                 if (oldItem.selectionPosition != newItem.selectionPosition) {
                     add(Payload.SELECTION_POSITION_CHANGED)
                 }
+                if (oldItem.isInvalid != newItem.isInvalid) {
+                    add(Payload.INVALID_FLAG_CHANGED)
+                }
             }
         }
     }
@@ -167,9 +178,7 @@ class TasksAdapter(
 interface TaskEventListener {
     fun onSettingsClick(taskUid: TaskUi)
     fun onSubmitTask(
-        taskId: Int,
-        submittedTaskDescriptionPart1: String,
-        submittedTaskDescriptionPart2: String
+        taskId: Int, submittedTaskDescriptionPart1: String, submittedTaskDescriptionPart2: String
     )
 
     fun onTaskRequestKeyboard(view: View)

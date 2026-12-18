@@ -10,8 +10,8 @@ interface TaskRepository {
     fun getTasks(selectedDate: LocalDate): Flow<List<Task>>
 
     suspend fun saveTasks(
-        simpleTasksToAdd: List<Task>,
-        simpleTasksToUpdate: List<Task>,
-        simpleTasksToDelete: List<Task>,
+        simpleTasksToAdd: Collection<Task>,
+        simpleTasksToUpdate: Collection<Task>,
+        simpleTasksToDelete: Collection<Task>,
     )
 }

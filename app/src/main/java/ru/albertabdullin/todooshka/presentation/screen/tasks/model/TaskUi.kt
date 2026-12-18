@@ -18,6 +18,7 @@ data class TaskUi(
     val focusable: Boolean,
     val createdAt: Instant,
     val completedAt: OffsetDateTime?,
+    val isInvalid: Boolean = false
 ) {
     val isGroupTask: Boolean
         get() = subtasks.isNotEmpty()

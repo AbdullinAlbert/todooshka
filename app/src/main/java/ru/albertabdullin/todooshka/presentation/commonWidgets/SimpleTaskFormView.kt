@@ -9,15 +9,12 @@ import android.text.TextWatcher
 import android.util.AttributeSet
 import android.view.LayoutInflater
 import android.view.View
-import android.view.Window
 import android.widget.FrameLayout
 import androidx.appcompat.widget.AppCompatImageView
 import androidx.core.animation.doOnEnd
 import androidx.core.content.ContextCompat
-import androidx.core.view.WindowCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.doOnPreDraw
 import com.google.android.material.checkbox.MaterialCheckBox
+import com.google.android.material.color.MaterialColors
 import ru.albertabdullin.todooshka.R
 
 class SimpleTaskFormView @JvmOverloads constructor(
@@ -53,6 +50,8 @@ class SimpleTaskFormView @JvmOverloads constructor(
 
     private var isProgrammaticTextChange = true
 
+    private var defaultTintList: ColorStateList?
+
 
     private val textWatcher = object : TextWatcher {
         override fun afterTextChanged(s: Editable?) {
@@ -80,6 +79,8 @@ class SimpleTaskFormView @JvmOverloads constructor(
         _taskDescriptionEditText = findViewById(R.id.simple_task_description_form)
         _settingsButton = findViewById(R.id.simple_task_settings)
         _checkbox = findViewById(R.id.simple_task_checkBox)
+
+        defaultTintList = taskDescriptionEditText.backgroundTintList
 
         settingsButton.isEnabled = false
         checkbox.isEnabled = false
@@ -155,6 +156,16 @@ class SimpleTaskFormView @JvmOverloads constructor(
         taskDescriptionEditText.isFocusableInTouchMode = isFocusable
     }
 
+    fun setInvalidFlag(isInvalid: Boolean) {
+        val csl = if (isInvalid) {
+            val errorColor = MaterialColors.getColor(
+                taskDescriptionEditText,
+                com.google.android.material.R.attr.colorError
+            )
+            ColorStateList.valueOf(errorColor)
+        } else defaultTintList
+        taskDescriptionEditText.backgroundTintList = csl
+    }
 
     fun setSelectionPosition(selectionPosition: Int) {
         val selection = if (selectionPosition < 0) taskDescriptionEditText.text?.length ?: 0

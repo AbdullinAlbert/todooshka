@@ -138,17 +138,18 @@ class TasksUseCase(
                 currentDbSnapshot = currentDbSnapshot,
                 tasksFromUser = tasksFromUser
             )
-            when (result) {
-                is NothingToSave -> return SaveTaskResultNoChanged
-                is InvalidData -> return SaveTaskResultInvalidData(result.index)
+
+            return when (result) {
                 is AllowedForDb -> {
                     taskRepository.saveTasks(
                         simpleTasksToAdd = result.tasksToAdd,
                         simpleTasksToUpdate = result.tasksToUpdate,
                         simpleTasksToDelete = result.tasksToDelete
                     )
-                    return SaveTaskResultSaved
+                    SaveTaskResultSaved
                 }
+
+                is InvalidData -> SaveTaskResultInvalidData(result.invalidTasks)
             }
 
         } catch (e: Exception) {
@@ -159,13 +160,11 @@ class TasksUseCase(
 
 sealed interface SaveTaskResult
 
+data class SaveTaskResultInvalidData(val invalidTasks: Set<Int>) : SaveTaskResult
+
 data object SaveTaskResultSaved : SaveTaskResult
 
-data object SaveTaskResultNoChanged : SaveTaskResult
-
 data class SaveTaskResultError(val errorMessage: String) : SaveTaskResult
-
-data class SaveTaskResultInvalidData(val pos: Int) : SaveTaskResult
 
 sealed interface SubmitTaskResult
 
