@@ -24,8 +24,8 @@ import ru.albertabdullin.todooshka.domain.useCase.TasksUseCase
 import ru.albertabdullin.todooshka.presentation.screen.tasks.state.DailyDatesDataContextState
 import ru.albertabdullin.todooshka.presentation.screen.tasks.state.TaskTrackerMode
 import ru.albertabdullin.todooshka.presentation.screen.tasks.state.TaskTrackerWorkMode
-import ru.albertabdullin.todooshka.presentation.screen.tasks.value_object.DatePickerArgs
-import ru.albertabdullin.todooshka.presentation.screen.tasks.value_object.DateSelectionChangedArgs
+import ru.albertabdullin.todooshka.presentation.value_object.DatePickerArgs
+import ru.albertabdullin.todooshka.presentation.value_object.DateSelectionChangedArgs
 import java.time.LocalDate
 
 

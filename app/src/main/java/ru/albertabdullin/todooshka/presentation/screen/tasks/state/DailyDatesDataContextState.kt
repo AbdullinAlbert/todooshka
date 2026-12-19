@@ -1,7 +1,7 @@
 package ru.albertabdullin.todooshka.presentation.screen.tasks.state
 
 import ru.albertabdullin.todooshka.domain.date_operations.DailyDateRange
-import ru.albertabdullin.todooshka.presentation.screen.tasks.value_object.DateSelectionChangedArgs
+import ru.albertabdullin.todooshka.presentation.value_object.DateSelectionChangedArgs
 import java.time.LocalDate
 
 data class DailyDatesDataContextState(

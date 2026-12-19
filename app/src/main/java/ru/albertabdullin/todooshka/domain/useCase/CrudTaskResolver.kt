@@ -21,7 +21,7 @@ class CrudTaskResolver {
             "Duplicate task IDs in the tasks from user"
         }
 
-        val invalidTasks = tasksFromUser.filter { it.description.isBlank() }.map { it.id }.toSet()
+        val invalidTasks = tasksFromUser.filter { it.description.isNotEmpty().and(it.description.isBlank()) }.map { it.id }.toSet()
         if (invalidTasks.isNotEmpty()) return InvalidData(invalidTasks)
 
         val validTasksFromUser =
@@ -94,4 +94,7 @@ data class AllowedForDb(
     val tasksToAdd: Collection<Task>,
     val tasksToUpdate: Collection<Task>,
     val tasksToDelete: Collection<Task>
-) : CrudTaskResolverResult
+) : CrudTaskResolverResult {
+    val isNothingToSave: Boolean
+        get() = tasksToAdd.isEmpty() && tasksToUpdate.isEmpty() && tasksToDelete.isEmpty()
+}

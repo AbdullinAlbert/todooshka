@@ -4,6 +4,7 @@ import android.animation.ValueAnimator
 import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.Paint
+import android.graphics.drawable.Drawable
 import android.text.Editable
 import android.text.TextWatcher
 import android.util.AttributeSet
@@ -14,7 +15,6 @@ import androidx.appcompat.widget.AppCompatImageView
 import androidx.core.animation.doOnEnd
 import androidx.core.content.ContextCompat
 import com.google.android.material.checkbox.MaterialCheckBox
-import com.google.android.material.color.MaterialColors
 import ru.albertabdullin.todooshka.R
 
 class SimpleTaskFormView @JvmOverloads constructor(
@@ -50,8 +50,7 @@ class SimpleTaskFormView @JvmOverloads constructor(
 
     private var isProgrammaticTextChange = true
 
-    private var defaultTintList: ColorStateList?
-
+    private var defaultTaskDescriptionBackground: Drawable?
 
     private val textWatcher = object : TextWatcher {
         override fun afterTextChanged(s: Editable?) {
@@ -80,7 +79,7 @@ class SimpleTaskFormView @JvmOverloads constructor(
         _settingsButton = findViewById(R.id.simple_task_settings)
         _checkbox = findViewById(R.id.simple_task_checkBox)
 
-        defaultTintList = taskDescriptionEditText.backgroundTintList
+        defaultTaskDescriptionBackground = taskDescriptionEditText.background
 
         settingsButton.isEnabled = false
         checkbox.isEnabled = false
@@ -106,17 +105,19 @@ class SimpleTaskFormView @JvmOverloads constructor(
 
         taskDescriptionEditText.addTextChangedListener(textWatcher)
 
-        checkbox.setOnCheckedChangeListener { _, isChecked ->
-
-        }
         checkbox.setOnClickListener {
             onCheckTaskClick?.invoke(checkbox.isChecked)
         }
     }
 
     private fun updateTaskFormState() {
-        val taskDescriptionIsNotBlank =
-            (taskDescriptionEditText.text?.toString() ?: "").isNotBlank()
+        val taskDescription = taskDescriptionEditText.text?.toString() ?: ""
+        val taskDescriptionIsNotBlank = taskDescription.isNotBlank()
+
+        if (taskDescriptionEditText.background != defaultTaskDescriptionBackground) {
+            setInvalidFlag(taskDescription.isEmpty().or(taskDescription.isBlank()))
+        }
+
         val taskIsChecked = checkbox.isChecked
 
         settingsButton.isEnabled = !taskIsChecked && taskDescriptionIsNotBlank
@@ -157,14 +158,9 @@ class SimpleTaskFormView @JvmOverloads constructor(
     }
 
     fun setInvalidFlag(isInvalid: Boolean) {
-        val csl = if (isInvalid) {
-            val errorColor = MaterialColors.getColor(
-                taskDescriptionEditText,
-                com.google.android.material.R.attr.colorError
-            )
-            ColorStateList.valueOf(errorColor)
-        } else defaultTintList
-        taskDescriptionEditText.backgroundTintList = csl
+        if (isInvalid) {
+            taskDescriptionEditText.setBackgroundResource(R.drawable.bg_task_description_error)
+        } else taskDescriptionEditText.background = defaultTaskDescriptionBackground
     }
 
     fun setSelectionPosition(selectionPosition: Int) {

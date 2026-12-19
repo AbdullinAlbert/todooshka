@@ -94,6 +94,7 @@ class DailyTasksPageFragment : Fragment() {
         subscribeToBottomNavigationTopCoordinate()
         subscribeToAppBarItemMenuClicks()
         subscribeOnTaskTrackerWorkMode()
+        subscribeToSaveTasksResultMessage()
     }
 
     private fun subscribeOnTaskTrackerWorkMode() {
@@ -242,12 +243,22 @@ class DailyTasksPageFragment : Fragment() {
         }
     }
 
+    private fun subscribeToSaveTasksResultMessage() {
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                dailyTasksPageViewModel.message.collect {
+                    mainActivityViewModel.sendMessage(it)
+                }
+            }
+        }
+    }
+
     private fun subscribeToBottomNavigationTopCoordinate() {
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 mainActivityViewModel.bottomNavigationCardTopCoordinate.filter { it > 0 }
                     .collect { bottomNavigationCardTopCoordinate ->
-                        binding.tasksList.doOnLayout {
+                         binding.tasksList.doOnLayout {
                             val location = IntArray(2)
                             binding.tasksList.getLocationInWindow(location)
                             val taskListBottomCoordinate = location[1] + binding.tasksList.height

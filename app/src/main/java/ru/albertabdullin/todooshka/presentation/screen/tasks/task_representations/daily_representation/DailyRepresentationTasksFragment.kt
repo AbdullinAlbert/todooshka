@@ -27,7 +27,7 @@ import ru.albertabdullin.todooshka.presentation.screen.tasks.state.TaskTrackerWo
 import ru.albertabdullin.todooshka.presentation.screen.tasks.task_representations.daily_representation.adapters.DailyTasksPageViewPagerAdapter
 import ru.albertabdullin.todooshka.presentation.screen.tasks.task_representations.daily_representation.adapters.RecyclerViewDailyAdapter
 import ru.albertabdullin.todooshka.presentation.screen.tasks.task_representations.daily_representation.adapters.extensions.updateListRange
-import ru.albertabdullin.todooshka.presentation.screen.tasks.value_object.TabPropertyValues
+import ru.albertabdullin.todooshka.presentation.value_object.TabPropertyValues
 import ru.albertabdullin.todooshka.presentation.screen.tasks.viewmodel.TaskContainerViewModel
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter

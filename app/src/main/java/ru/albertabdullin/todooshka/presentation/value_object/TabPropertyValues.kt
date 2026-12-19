@@ -1,4 +1,4 @@
-package ru.albertabdullin.todooshka.presentation.screen.tasks.value_object
+package ru.albertabdullin.todooshka.presentation.value_object
 
 import android.graphics.drawable.Drawable
 

@@ -14,4 +14,6 @@
     <string name="undo_action">Отменить последнее действие</string>
     <string name="create_simple_task">Создайте задачу</string>
     <string name="simple_task_settings_button_content_description">Индивидуальные настройки задачи</string>
+    <string name="save_tasks_result_invalid_data">Описание задачи не может состоять только из пробелов</string>
+    <string name="save_tasks_result_error">Не удалось сохранить изменения. Информация об ошибке передана разработчику.</string>
 </resources>

@@ -7,13 +7,16 @@ import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import ru.albertabdullin.todooshka.domain.entity.Subtask
 import ru.albertabdullin.todooshka.domain.entity.Task
 import ru.albertabdullin.todooshka.domain.useCase.EmptyTaskEnsurer
 import ru.albertabdullin.todooshka.domain.useCase.NoTaskDeleted
+import ru.albertabdullin.todooshka.domain.useCase.NothingToSave
 import ru.albertabdullin.todooshka.domain.useCase.SaveTaskResultError
 import ru.albertabdullin.todooshka.domain.useCase.SaveTaskResultInvalidData
 import ru.albertabdullin.todooshka.domain.useCase.SaveTaskResultSaved
@@ -25,6 +28,7 @@ import ru.albertabdullin.todooshka.presentation.screen.tasks.model.Origin
 import ru.albertabdullin.todooshka.presentation.screen.tasks.model.SubtaskUi
 import ru.albertabdullin.todooshka.presentation.screen.tasks.model.TaskUi
 import ru.albertabdullin.todooshka.presentation.screen.tasks.state.TaskTrackerWorkMode
+import ru.albertabdullin.todooshka.presentation.value_object.Message
 import java.time.LocalDate
 import ru.albertabdullin.todooshka.domain.entity.Origin as DomainOrigin
 
@@ -38,6 +42,9 @@ class DailyTasksPageViewModel(
 
     private val _tasksList = MutableStateFlow<List<TaskUi>>(emptyList())
     val taskList: StateFlow<List<TaskUi>> = _tasksList
+
+    private val _message = MutableSharedFlow<Message>()
+    val message: SharedFlow<Message> = _message
 
     private val defaultActiveTaskId = -1
     private var activeTaskId: Int
@@ -205,7 +212,16 @@ class DailyTasksPageViewModel(
             tasksFromUser = domainTasksFromUser
         )
         when (result) {
-            is SaveTaskResultError -> TODO()
+            is SaveTaskResultError -> _message.emit(Message.SAVE_TASKS_RESULT_ERROR)
+            is NothingToSave -> {
+                _tasksList.emit(
+                    createNewTaskUiList(
+                        newDomainTaskList = dbSnapshotTasks,
+                        hasFocus = false
+                    )
+                )
+                _saveTasksResultEvents.emit(TasksSavingSuccess)
+            }
             is SaveTaskResultSaved -> _saveTasksResultEvents.emit(TasksSavingSuccess)
             is SaveTaskResultInvalidData -> {
                 val updatedList = _tasksList.value.map {
@@ -214,6 +230,7 @@ class DailyTasksPageViewModel(
                     } else it
                 }
                 _tasksList.emit(updatedList)
+                _message.emit(Message.SAVE_TASKS_RESULT_INVALID_DATA)
             }
         }
     }

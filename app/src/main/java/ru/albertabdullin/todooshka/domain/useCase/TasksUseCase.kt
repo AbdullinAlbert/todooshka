@@ -141,12 +141,15 @@ class TasksUseCase(
 
             return when (result) {
                 is AllowedForDb -> {
-                    taskRepository.saveTasks(
-                        simpleTasksToAdd = result.tasksToAdd,
-                        simpleTasksToUpdate = result.tasksToUpdate,
-                        simpleTasksToDelete = result.tasksToDelete
-                    )
-                    SaveTaskResultSaved
+                    if (result.isNothingToSave) NothingToSave
+                    else {
+                        taskRepository.saveTasks(
+                            simpleTasksToAdd = result.tasksToAdd,
+                            simpleTasksToUpdate = result.tasksToUpdate,
+                            simpleTasksToDelete = result.tasksToDelete
+                        )
+                        SaveTaskResultSaved
+                    }
                 }
 
                 is InvalidData -> SaveTaskResultInvalidData(result.invalidTasks)
@@ -163,6 +166,8 @@ sealed interface SaveTaskResult
 data class SaveTaskResultInvalidData(val invalidTasks: Set<Int>) : SaveTaskResult
 
 data object SaveTaskResultSaved : SaveTaskResult
+
+data object NothingToSave : SaveTaskResult
 
 data class SaveTaskResultError(val errorMessage: String) : SaveTaskResult
 
