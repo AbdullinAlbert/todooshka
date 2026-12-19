@@ -1,7 +1,9 @@
 package ru.albertabdullin.todooshka.presentation.screen.tasks.task_representations.daily_representation
 
 import android.os.Bundle
+import android.view.GestureDetector
 import android.view.LayoutInflater
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import androidx.core.view.ViewCompat
@@ -17,6 +19,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -44,6 +47,44 @@ class DailyTasksPageFragment : Fragment() {
     private var shouldRestoreTopPosition = false
 
     private var hasUserClosedKeyboard = false
+
+    private val gestureDetector: GestureDetector by lazy {
+        GestureDetector(
+            requireContext(),
+            object : GestureDetector.SimpleOnGestureListener() {
+
+                override fun onDown(e: MotionEvent): Boolean {
+                    return true
+                }
+
+                override fun onSingleTapUp(e: MotionEvent): Boolean {
+                    val child = binding.tasksList.findChildViewUnder(e.x, e.y)
+
+                    val lm = binding.tasksList.layoutManager ?: return false
+                    val layoutManager = lm as LinearLayoutManager
+
+                    if (child == null) {
+                        val position = dailyTasksPageViewModel.taskList.value
+                            .indexOfLast { !it.isCompleted }
+
+                        if (position == -1) return false
+
+                        val firstVisiblePosition = layoutManager.findFirstVisibleItemPosition()
+
+                        val lastVisiblePosition = layoutManager.findLastVisibleItemPosition()
+
+                        if (position in firstVisiblePosition..lastVisiblePosition) {
+                            layoutManager.scrollToPosition(position)
+                            onEditTextClickListener(dailyTasksPageViewModel.taskList.value[position].id)
+                        }
+                        return true
+                    }
+
+                    return false
+                }
+            }
+        )
+    }
 
     private val dailyTasksPageViewModel: DailyTasksPageViewModel by viewModels {
         DailyTasksPageViewModel.factory(
@@ -73,6 +114,7 @@ class DailyTasksPageFragment : Fragment() {
 
         private const val DATE_KEY: String = "DATE_KEY"
         private const val HAS_USER_CLOSED_KEYBOARD_KEY = "HAS_USER_CLOSED_KEYBOARD_KEY"
+        private const val SHOULD_RESTORE_TOP_POSITION_KEY = "SHOULD_RESTORE_TOP_POSITION_KEY"
     }
 
     override fun onCreateView(
@@ -86,6 +128,9 @@ class DailyTasksPageFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
         hasUserClosedKeyboard = savedInstanceState?.run {
             getBoolean(HAS_USER_CLOSED_KEYBOARD_KEY)
+        } ?: false
+        shouldRestoreTopPosition = savedInstanceState?.run {
+            getBoolean(SHOULD_RESTORE_TOP_POSITION_KEY)
         } ?: false
         setupTasksList()
         subscribeToTaskList()
@@ -169,8 +214,7 @@ class DailyTasksPageFragment : Fragment() {
                 }
 
                 override fun onEditTextClickListener(taskId: Int) {
-                    dailyTasksPageViewModel.onClickAtTask(taskId)
-                    taskContainerViewModel.onClickAtTask()
+                    this@DailyTasksPageFragment.onEditTextClickListener(taskId)
                 }
 
                 override fun onFocusChangeListener(taskId: Int, hasFocus: Boolean) {
@@ -186,6 +230,21 @@ class DailyTasksPageFragment : Fragment() {
         binding.tasksList.adapter = tasksAdapter
         binding.tasksList.layoutManager =
             LinearLayoutManager(requireContext(), LinearLayoutManager.VERTICAL, false)
+        binding.tasksList.addOnItemTouchListener(object : RecyclerView.SimpleOnItemTouchListener() {
+
+            override fun onInterceptTouchEvent(
+                rv: RecyclerView,
+                e: MotionEvent
+            ): Boolean {
+                gestureDetector.onTouchEvent(e)
+                return false
+            }
+        })
+    }
+
+    private fun onEditTextClickListener(taskId: Int) {
+        dailyTasksPageViewModel.onClickAtTask(taskId)
+        taskContainerViewModel.onClickAtTask()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -193,6 +252,7 @@ class DailyTasksPageFragment : Fragment() {
         hasUserClosedKeyboard =
             taskContainerViewModel.taskTrackerMode.value.taskTrackerWorkMode == TaskTrackerWorkMode.EDIT && !isKeyboardVisible()
         outState.putBoolean(HAS_USER_CLOSED_KEYBOARD_KEY, hasUserClosedKeyboard)
+        outState.putBoolean(SHOULD_RESTORE_TOP_POSITION_KEY, shouldRestoreTopPosition)
     }
 
     private fun subscribeToTaskList() {
@@ -258,7 +318,7 @@ class DailyTasksPageFragment : Fragment() {
             viewLifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 mainActivityViewModel.bottomNavigationCardTopCoordinate.filter { it > 0 }
                     .collect { bottomNavigationCardTopCoordinate ->
-                         binding.tasksList.doOnLayout {
+                        binding.tasksList.doOnLayout {
                             val location = IntArray(2)
                             binding.tasksList.getLocationInWindow(location)
                             val taskListBottomCoordinate = location[1] + binding.tasksList.height
@@ -299,6 +359,10 @@ class DailyTasksPageFragment : Fragment() {
                 }
             }
         }
+    }
+
+    private fun requestFocusOnLastIncompleteTask() {
+
     }
 
     override fun onDestroyView() {

@@ -84,7 +84,6 @@ class TasksAdapter(
             binding.simpleTaskForm.onTaskDescriptionFocusChangeListener = { hasFocus ->
                 taskEventListener.onFocusChangeListener(task.id, hasFocus)
             }
-            binding
             binding.simpleTaskForm.onEditTextClickListener = {
                 taskEventListener.onEditTextClickListener(task.id)
             }
