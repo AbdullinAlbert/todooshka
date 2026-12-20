@@ -16,9 +16,18 @@ class MainActivityViewModel : ViewModel() {
     private val _bottomNavigationCardTopCoordinate = MutableStateFlow(0)
     val bottomNavigationCardTopCoordinate: StateFlow<Int> = _bottomNavigationCardTopCoordinate
 
+    private val _tasksListTopPadding = MutableStateFlow(0)
+    val tasksListTopPadding: StateFlow<Int> = _tasksListTopPadding
+
     fun bottomNavigationCardTopCoordinateIsChange(topCoordinate: Int) {
         viewModelScope.launch {
             _bottomNavigationCardTopCoordinate.emit(topCoordinate)
+        }
+    }
+
+    fun tasksListPaddingTopIsUpdated(padding: Int) {
+        viewModelScope.launch {
+            _tasksListTopPadding.emit(padding)
         }
     }
 

@@ -10,7 +10,6 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.doOnLayout
-import androidx.core.view.doOnNextLayout
 import androidx.core.view.doOnPreDraw
 import androidx.core.view.updatePadding
 import androidx.fragment.app.Fragment
@@ -50,8 +49,7 @@ class DailyTasksPageFragment : Fragment() {
 
     private val gestureDetector: GestureDetector by lazy {
         GestureDetector(
-            requireContext(),
-            object : GestureDetector.SimpleOnGestureListener() {
+            requireContext(), object : GestureDetector.SimpleOnGestureListener() {
 
                 override fun onDown(e: MotionEvent): Boolean {
                     return true
@@ -64,8 +62,8 @@ class DailyTasksPageFragment : Fragment() {
                     val layoutManager = lm as LinearLayoutManager
 
                     if (child == null) {
-                        val position = dailyTasksPageViewModel.taskList.value
-                            .indexOfLast { !it.isCompleted }
+                        val position =
+                            dailyTasksPageViewModel.taskList.value.indexOfLast { !it.isCompleted }
 
                         if (position == -1) return false
 
@@ -74,7 +72,7 @@ class DailyTasksPageFragment : Fragment() {
                         val lastVisiblePosition = layoutManager.findLastVisibleItemPosition()
 
                         if (position in firstVisiblePosition..lastVisiblePosition) {
-                            layoutManager.scrollToPosition(position)
+                            layoutManager.scrollToPositionWithOffset(position, 0)
                             onEditTextClickListener(dailyTasksPageViewModel.taskList.value[position].id)
                         }
                         return true
@@ -82,8 +80,7 @@ class DailyTasksPageFragment : Fragment() {
 
                     return false
                 }
-            }
-        )
+            })
     }
 
     private val dailyTasksPageViewModel: DailyTasksPageViewModel by viewModels {
@@ -132,10 +129,11 @@ class DailyTasksPageFragment : Fragment() {
         shouldRestoreTopPosition = savedInstanceState?.run {
             getBoolean(SHOULD_RESTORE_TOP_POSITION_KEY)
         } ?: false
+        subscribeToDateTabBottomCoordinate()
+        subscribeToTasksListTopPadding()
         setupTasksList()
         subscribeToTaskList()
         subscribeToSaveTasksResult()
-        subscribeToDateTabBottomCoordinate()
         subscribeToBottomNavigationTopCoordinate()
         subscribeToAppBarItemMenuClicks()
         subscribeOnTaskTrackerWorkMode()
@@ -233,8 +231,7 @@ class DailyTasksPageFragment : Fragment() {
         binding.tasksList.addOnItemTouchListener(object : RecyclerView.SimpleOnItemTouchListener() {
 
             override fun onInterceptTouchEvent(
-                rv: RecyclerView,
-                e: MotionEvent
+                rv: RecyclerView, e: MotionEvent
             ): Boolean {
                 gestureDetector.onTouchEvent(e)
                 return false
@@ -266,13 +263,13 @@ class DailyTasksPageFragment : Fragment() {
                             ?: return@submitList
                         if (shouldRestoreTopPosition) {
                             shouldRestoreTopPosition = false
-                            layoutManager.scrollToPosition(0)
+                            layoutManager.scrollToPositionWithOffset(0, 0)
                         } else {
                             val pos = dailyTasksPageViewModel.getActiveTaskPosition()
                             if (pos < 0) return@submitList
                             val view = layoutManager.findViewByPosition(pos)
                             if (view == null) {
-                                layoutManager.scrollToPosition(pos)
+                                layoutManager.scrollToPositionWithOffset(pos, 0)
                             }
                         }
                     }
@@ -281,7 +278,7 @@ class DailyTasksPageFragment : Fragment() {
         }
     }
 
-    private fun subscribeToDateTabBottomCoordinate() {
+    fun subscribeToDateTabBottomCoordinate() {
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 taskContainerViewModel.dateTabBottomCoordinate
@@ -290,13 +287,38 @@ class DailyTasksPageFragment : Fragment() {
                         binding.tasksList.doOnLayout {
                             val location = IntArray(2)
                             binding.tasksList.getLocationInWindow(location)
-                            val tasksListTopPadding = (dateTabBottomCoordinate - location[1])
-                            if (binding.tasksList.paddingTop != tasksListTopPadding) {
-                                binding.tasksList.updatePadding(top = tasksListTopPadding)
-                                binding.tasksList.doOnNextLayout { tasksList ->
-                                    tasksList.visibility = View.VISIBLE
-                                }
+                            if (location[1] == 0) return@doOnLayout
+                            val topPadding = dateTabBottomCoordinate - location[1]
+                            mainActivityViewModel.tasksListPaddingTopIsUpdated(topPadding)
+                        }
+                    }
+            }
+        }
+    }
+
+    fun subscribeToTasksListTopPadding() {
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                mainActivityViewModel.tasksListTopPadding
+                    .filter { it > 0 }
+                    .collect {
+                        val tasksList = binding.tasksList
+                        tasksList.postOnAnimation {
+                            if (_binding?.tasksList !== tasksList) return@postOnAnimation
+                            val layoutManager =
+                                tasksList.layoutManager as? LinearLayoutManager
+                                    ?: return@postOnAnimation
+
+                            val firstItemVisible =
+                                layoutManager.findFirstVisibleItemPosition() == 0
+
+                            tasksList.updatePadding(top = it)
+
+                            if (firstItemVisible) {
+                                layoutManager.scrollToPositionWithOffset(0, 0)
                             }
+
+                            tasksList.visibility = View.VISIBLE
                         }
                     }
             }
@@ -359,10 +381,6 @@ class DailyTasksPageFragment : Fragment() {
                 }
             }
         }
-    }
-
-    private fun requestFocusOnLastIncompleteTask() {
-
     }
 
     override fun onDestroyView() {
