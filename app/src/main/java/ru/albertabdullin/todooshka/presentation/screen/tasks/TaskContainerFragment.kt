@@ -38,7 +38,10 @@ class TaskContainerFragment : Fragment() {
     private val binding get() = _binding!!
 
     private val taskContainerViewModel: TaskContainerViewModel by viewModels {
-        TaskContainerViewModel.factory(diContainer().getTasksUseCaseInstance())
+        TaskContainerViewModel.factory(
+            diContainer().getTasksUseCaseInstance(),
+            currentDateProvider = diContainer().currentDateProvider
+        )
     }
 
     private val editModeMenuProvider = object : MenuProvider {

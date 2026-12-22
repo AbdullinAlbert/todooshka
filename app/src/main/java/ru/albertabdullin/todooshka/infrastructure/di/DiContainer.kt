@@ -4,7 +4,9 @@ import android.content.Context
 import androidx.room3.Room
 import androidx.sqlite.driver.AndroidSQLiteDriver
 import ru.albertabdullin.todooshka.data.db.TodooshkaDatabase
+import ru.albertabdullin.todooshka.data.repository.AndroidCurrentDateProvider
 import ru.albertabdullin.todooshka.data.repository.TaskRepositoryImpl
+import ru.albertabdullin.todooshka.domain.repository.CurrentDateProvider
 import ru.albertabdullin.todooshka.domain.repository.TaskRepository
 import ru.albertabdullin.todooshka.domain.useCase.CrudTaskResolver
 import ru.albertabdullin.todooshka.domain.useCase.EmptyTaskEnsurer
@@ -21,6 +23,10 @@ class DiContainer(context: Context) {
             .databaseBuilder<TodooshkaDatabase>(context, "todooshka.db")
             .setDriver(AndroidSQLiteDriver())
             .build()
+    }
+
+    val currentDateProvider: CurrentDateProvider by lazy {
+        AndroidCurrentDateProvider(context)
     }
 
     private fun createTaskRepository(db: TodooshkaDatabase): TaskRepository {

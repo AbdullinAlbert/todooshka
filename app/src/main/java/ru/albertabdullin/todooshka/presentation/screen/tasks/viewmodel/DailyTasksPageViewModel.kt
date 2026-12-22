@@ -7,13 +7,16 @@ import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.launch
 import ru.albertabdullin.todooshka.domain.entity.Subtask
 import ru.albertabdullin.todooshka.domain.entity.Task
+import ru.albertabdullin.todooshka.domain.repository.CurrentDateProvider
 import ru.albertabdullin.todooshka.domain.useCase.EmptyTaskEnsurer
 import ru.albertabdullin.todooshka.domain.useCase.NoTaskDeleted
 import ru.albertabdullin.todooshka.domain.useCase.NothingToSave
@@ -32,11 +35,13 @@ import ru.albertabdullin.todooshka.presentation.value_object.Message
 import java.time.LocalDate
 import ru.albertabdullin.todooshka.domain.entity.Origin as DomainOrigin
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class DailyTasksPageViewModel(
     private val tasksUseCase: TasksUseCase,
     private val taskSorter: TaskSorter,
     private val emptyTaskEnsurer: EmptyTaskEnsurer,
     private val dateForPage: LocalDate,
+    private val currentDateProvider: CurrentDateProvider,
     private val savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
@@ -59,17 +64,22 @@ class DailyTasksPageViewModel(
 
     init {
         viewModelScope.launch {
-            tasksUseCase.getTasks(dateForPage).collect { domainTasks ->
-                dbSnapshotTasks = domainTasks
-                _tasksList.emit(
-                    createNewTaskUiList(
-                        newDomainTaskList = domainTasks,
-                        hasFocus = false
+            currentDateProvider.currentDate
+                .flatMapLatest {
+                    tasksUseCase.getTasks(dateForPage)
+                }
+                .collect { domainTasks ->
+                    dbSnapshotTasks = domainTasks
+                    _tasksList.emit(
+                        createNewTaskUiList(
+                            newDomainTaskList = domainTasks,
+                            hasFocus = false
+                        )
                     )
-                )
-            }
+                }
         }
     }
+
 
     fun onClickAtTask(taskId: Int) {
         activeTaskId = taskId
@@ -222,6 +232,7 @@ class DailyTasksPageViewModel(
                 )
                 _saveTasksResultEvents.emit(TasksSavingSuccess)
             }
+
             is SaveTaskResultSaved -> _saveTasksResultEvents.emit(TasksSavingSuccess)
             is SaveTaskResultInvalidData -> {
                 val updatedList = _tasksList.value.map {
@@ -368,7 +379,8 @@ class DailyTasksPageViewModel(
             tasksUseCase: TasksUseCase,
             taskSorter: TaskSorter,
             emptyTaskEnsurer: EmptyTaskEnsurer,
-            dateForPage: LocalDate
+            dateForPage: LocalDate,
+            currentDateProvider: CurrentDateProvider
         ): ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 DailyTasksPageViewModel(
@@ -376,6 +388,7 @@ class DailyTasksPageViewModel(
                     taskSorter = taskSorter,
                     emptyTaskEnsurer = emptyTaskEnsurer,
                     dateForPage = dateForPage,
+                    currentDateProvider = currentDateProvider,
                     savedStateHandle = createSavedStateHandle()
                 )
             }

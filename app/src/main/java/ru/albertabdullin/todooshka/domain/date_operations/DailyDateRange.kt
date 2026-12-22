@@ -50,7 +50,7 @@ class DailyDateRange(
         }
     }
 
-    fun copy(newLeftBoundDate: LocalDate): DailyDateRange {
+    fun next(newLeftBoundDate: LocalDate): DailyDateRange {
         return DailyDateRange(
             previousFirstDate = currentFirstDate,
             currentFirstDate = newLeftBoundDate

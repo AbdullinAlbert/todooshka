@@ -27,9 +27,8 @@ import ru.albertabdullin.todooshka.presentation.screen.tasks.state.TaskTrackerWo
 import ru.albertabdullin.todooshka.presentation.screen.tasks.task_representations.daily_representation.adapters.DailyTasksPageViewPagerAdapter
 import ru.albertabdullin.todooshka.presentation.screen.tasks.task_representations.daily_representation.adapters.RecyclerViewDailyAdapter
 import ru.albertabdullin.todooshka.presentation.screen.tasks.task_representations.daily_representation.adapters.extensions.updateListRange
-import ru.albertabdullin.todooshka.presentation.value_object.TabPropertyValues
 import ru.albertabdullin.todooshka.presentation.screen.tasks.viewmodel.TaskContainerViewModel
-import java.time.LocalDate
+import ru.albertabdullin.todooshka.presentation.value_object.TabPropertyValues
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -104,6 +103,7 @@ class DailyRepresentationTasksFragment : Fragment() {
             savedInstanceState?.getInt(currentSelectedDateTabPositionKey) ?: Int.MIN_VALUE
         setupTabAdapter()
         subscribeToWorkMode()
+        subscribeToCurrentDate()
         subscribeToSelectedDate()
         setupViewPager()
         binding.dailyDateTabList.addOnLayoutChangeListener(datesTabsLayoutChangeListener)
@@ -169,6 +169,7 @@ class DailyRepresentationTasksFragment : Fragment() {
         }
 
     }
+
     private fun setupTabAdapter() {
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -188,7 +189,7 @@ class DailyRepresentationTasksFragment : Fragment() {
                                             R.color.task_tracker_selected_date_tab_text_color
                                     }
 
-                                    date.isEqual(LocalDate.now()) -> {
+                                    taskContainerViewModel.isCurrentDate(date) -> {
                                         background =
                                             R.drawable.task_tracker_today_date_tab_background
                                         textColor =
@@ -220,6 +221,24 @@ class DailyRepresentationTasksFragment : Fragment() {
             }
         }
     }
+
+    private fun subscribeToCurrentDate() {
+        viewLifecycleOwner.lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                taskContainerViewModel.currentDatePosition
+                    .filter { !it.isDefault }
+                    .collect { currentDataState ->
+                        val adapter = binding.dailyDateTabList.adapter as? RecyclerViewDailyAdapter
+                            ?: return@collect
+                        adapter.updateSelected(
+                            if (currentDataState.isOldPosDefault) currentDataState.newCurrentDatePosition else currentDataState.oldCurrentDatePosition,
+                            currentDataState.newCurrentDatePosition
+                        )
+                    }
+            }
+        }
+    }
+
 
     private fun subscribeToSelectedDate() {
         viewLifecycleOwner.lifecycleScope.launch {

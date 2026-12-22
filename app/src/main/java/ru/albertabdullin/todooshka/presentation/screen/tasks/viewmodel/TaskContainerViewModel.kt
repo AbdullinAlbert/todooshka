@@ -15,12 +15,16 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted.Companion.Eagerly
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import ru.albertabdullin.todooshka.domain.date_operations.DailyDateRange
 import ru.albertabdullin.todooshka.domain.date_operations.LAST_AVAILABLE_DATE
+import ru.albertabdullin.todooshka.domain.repository.CurrentDateProvider
 import ru.albertabdullin.todooshka.domain.useCase.TasksUseCase
+import ru.albertabdullin.todooshka.presentation.screen.tasks.state.CurrentDataState
 import ru.albertabdullin.todooshka.presentation.screen.tasks.state.DailyDatesDataContextState
 import ru.albertabdullin.todooshka.presentation.screen.tasks.state.TaskTrackerMode
 import ru.albertabdullin.todooshka.presentation.screen.tasks.state.TaskTrackerWorkMode
@@ -31,6 +35,7 @@ import java.time.LocalDate
 
 class TaskContainerViewModel(
     private val tasksUseCase: TasksUseCase,
+    private val currentDateProvider: CurrentDateProvider,
     private val savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
@@ -38,17 +43,13 @@ class TaskContainerViewModel(
     val taskTrackerMode: StateFlow<TaskTrackerMode> = _taskTrackerMode
 
     private val _openCalendarEvent = MutableSharedFlow<DatePickerArgs>(
-        replay = 0,
-        extraBufferCapacity = 1,
-        onBufferOverflow = BufferOverflow.DROP_OLDEST
+        replay = 0, extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST
     )
 
     val openCalendarEvent: SharedFlow<DatePickerArgs> = _openCalendarEvent
 
     private val _appBarItemMenuEvent = MutableSharedFlow<AppBarItemMenuEvent>(
-        replay = 0,
-        extraBufferCapacity = 1,
-        onBufferOverflow = BufferOverflow.DROP_OLDEST
+        replay = 0, extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST
     )
 
     val appBarItemMenuEvent: SharedFlow<AppBarItemMenuEvent> = _appBarItemMenuEvent
@@ -62,34 +63,44 @@ class TaskContainerViewModel(
     private var _dailyDateRange = MutableStateFlow(DailyDateRange())
 
     val dailyDatesDataContextState: Flow<DailyDatesDataContextState> =
-        _dailyDateRange
-            .combine(_dateSelectionChangedArgs) { dailyDateRange, args ->
-                DailyDatesDataContextState(args, dailyDateRange)
-            }.filter {
-                it.isCurrentSelectedPositionAtRange
-            }.stateIn(
-                scope = viewModelScope,
-                started = Eagerly,
-                initialValue = DailyDatesDataContextState()
-            ).filter { !it.dateRange.isDefault }
+        _dailyDateRange.combine(_dateSelectionChangedArgs) { dailyDateRange, args ->
+            DailyDatesDataContextState(args, dailyDateRange)
+        }.filter {
+            it.isCurrentSelectedPositionAtRange
+        }.stateIn(
+            scope = viewModelScope, started = Eagerly, initialValue = DailyDatesDataContextState()
+        ).filter { !it.dateRange.isDefault }
+
+    private val _currentDatePosition = MutableStateFlow(CurrentDataState())
+    val currentDatePosition: StateFlow<CurrentDataState> = _currentDatePosition
 
     init {
         viewModelScope.launch {
-            tasksUseCase
-                .getTasksDateLeftBound()
-                .collect { leftDateBound ->
-                    _dailyDateRange.emit(_dailyDateRange.value.copy(leftDateBound))
+            tasksUseCase.getTasksDateLeftBound().collect { leftDateBound ->
+                _dailyDateRange.emit(_dailyDateRange.value.next(leftDateBound))
 
-                    var newSelectedDate = _dateSelectionChangedArgs.value.currentSelectedDate
-                    if (newSelectedDate.isBefore(leftDateBound)) {
-                        newSelectedDate = leftDateBound
-                    }
+                var newSelectedDate = _dateSelectionChangedArgs.value.currentSelectedDate
+                if (newSelectedDate.isBefore(leftDateBound)) {
+                    newSelectedDate = leftDateBound
+                }
 
-                    var correctArgs = _dateSelectionChangedArgs.value
-                    if (newSelectedDate != _dateSelectionChangedArgs.value.currentSelectedDate) {
-                        correctArgs = _dateSelectionChangedArgs.value.copy(newSelectedDate)
-                        _dateSelectionChangedArgs.emit(correctArgs)
-                    }
+                var correctArgs = _dateSelectionChangedArgs.value
+                if (newSelectedDate != _dateSelectionChangedArgs.value.currentSelectedDate) {
+                    correctArgs = _dateSelectionChangedArgs.value.next(newSelectedDate)
+                    _dateSelectionChangedArgs.emit(correctArgs)
+                }
+            }
+        }
+        viewModelScope.launch {
+            currentDateProvider.currentDate.combine(_dailyDateRange) { currentDate, dailyDateRange ->
+                if (dailyDateRange.isDefault) null
+                else dailyDateRange.positionOf(currentDate)
+            }
+                .filterNotNull()
+                .distinctUntilChanged()
+                .collect { currentDatePosition ->
+                    val newState = _currentDatePosition.value.next(currentDatePosition)
+                    _currentDatePosition.emit(newState)
                 }
         }
     }
@@ -102,7 +113,7 @@ class TaskContainerViewModel(
 
     fun onNewDateIsSelected(newSelectedDate: LocalDate) {
         if (_dateSelectionChangedArgs.value.currentSelectedDate == newSelectedDate) return
-        val newState = _dateSelectionChangedArgs.value.copy(newSelectedDate)
+        val newState = _dateSelectionChangedArgs.value.next(newSelectedDate)
         viewModelScope.launch {
             _dateSelectionChangedArgs.emit(newState)
         }
@@ -114,6 +125,10 @@ class TaskContainerViewModel(
 
     fun isSelectedDate(localDate: LocalDate): Boolean {
         return localDate.isEqual(_dateSelectionChangedArgs.value.currentSelectedDate)
+    }
+
+    fun isCurrentDate(localDate: LocalDate): Boolean {
+        return currentDateProvider.currentDate.value.isEqual(localDate)
     }
 
     fun openCalendarDialogButtonIsClicked() {
@@ -170,10 +185,12 @@ class TaskContainerViewModel(
 
         fun factory(
             tasksUseCase: TasksUseCase,
+            currentDateProvider: CurrentDateProvider,
         ): ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 TaskContainerViewModel(
                     tasksUseCase = tasksUseCase,
+                    currentDateProvider = currentDateProvider,
                     savedStateHandle = createSavedStateHandle()
                 )
             }

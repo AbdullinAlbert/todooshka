@@ -88,6 +88,7 @@ class DailyTasksPageFragment : Fragment() {
             tasksUseCase = diContainer().getTasksUseCaseInstance(),
             taskSorter = diContainer().getTaskSorterInstance(),
             emptyTaskEnsurer = diContainer().getEmptyTaskEnsurerInstance(),
+            currentDateProvider = diContainer().currentDateProvider,
             dateForPage = LocalDate.ofEpochDay(requireArguments().getLong(DATE_KEY))
         )
     }

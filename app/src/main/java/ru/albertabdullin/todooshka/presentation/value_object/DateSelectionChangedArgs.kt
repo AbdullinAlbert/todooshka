@@ -9,7 +9,7 @@ class DateSelectionChangedArgs(
     val previousSelectedDate: LocalDate = LocalDate.MIN,
     val currentSelectedDate: LocalDate = LocalDate.now(),
 ) : Parcelable {
-    fun copy(newSelectedDate: LocalDate): DateSelectionChangedArgs {
+    fun next(newSelectedDate: LocalDate): DateSelectionChangedArgs {
         return DateSelectionChangedArgs(
             previousSelectedDate = this.currentSelectedDate,
             currentSelectedDate = newSelectedDate
@@ -23,8 +23,7 @@ class DateSelectionChangedArgs(
     }
 
     override fun hashCode(): Int {
-        var result = previousSelectedDate.hashCode()
-        result = 31 * result + currentSelectedDate.hashCode()
-        return result
+        val result = previousSelectedDate.hashCode()
+        return 31 * result + currentSelectedDate.hashCode()
     }
 }
