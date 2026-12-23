@@ -24,7 +24,6 @@ import ru.albertabdullin.todooshka.domain.date_operations.DailyDateRange
 import ru.albertabdullin.todooshka.domain.date_operations.LAST_AVAILABLE_DATE
 import ru.albertabdullin.todooshka.domain.repository.CurrentDateProvider
 import ru.albertabdullin.todooshka.domain.useCase.TasksUseCase
-import ru.albertabdullin.todooshka.presentation.screen.tasks.state.CurrentDataState
 import ru.albertabdullin.todooshka.presentation.screen.tasks.state.DailyDatesDataContextState
 import ru.albertabdullin.todooshka.presentation.screen.tasks.state.TaskTrackerMode
 import ru.albertabdullin.todooshka.presentation.screen.tasks.state.TaskTrackerWorkMode
@@ -71,8 +70,19 @@ class TaskContainerViewModel(
             scope = viewModelScope, started = Eagerly, initialValue = DailyDatesDataContextState()
         ).filter { !it.dateRange.isDefault }
 
-    private val _currentDatePosition = MutableStateFlow(CurrentDataState())
-    val currentDatePosition: StateFlow<CurrentDataState> = _currentDatePosition
+    val currentDatePosition: StateFlow<Int> =
+        currentDateProvider.currentDate
+            .combine(_dailyDateRange) { currentDate, dailyDateRange ->
+                if (dailyDateRange.isDefault) null
+                else dailyDateRange.positionOf(currentDate)
+            }
+            .filterNotNull()
+            .distinctUntilChanged()
+            .stateIn(
+                scope = viewModelScope,
+                started = Eagerly,
+                initialValue = -1
+            )
 
     init {
         viewModelScope.launch {
@@ -90,18 +100,6 @@ class TaskContainerViewModel(
                     _dateSelectionChangedArgs.emit(correctArgs)
                 }
             }
-        }
-        viewModelScope.launch {
-            currentDateProvider.currentDate.combine(_dailyDateRange) { currentDate, dailyDateRange ->
-                if (dailyDateRange.isDefault) null
-                else dailyDateRange.positionOf(currentDate)
-            }
-                .filterNotNull()
-                .distinctUntilChanged()
-                .collect { currentDatePosition ->
-                    val newState = _currentDatePosition.value.next(currentDatePosition)
-                    _currentDatePosition.emit(newState)
-                }
         }
     }
 

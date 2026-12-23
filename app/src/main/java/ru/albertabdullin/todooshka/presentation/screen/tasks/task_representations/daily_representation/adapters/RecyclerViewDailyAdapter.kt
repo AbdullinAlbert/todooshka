@@ -19,6 +19,9 @@ class RecyclerViewDailyAdapter(
         setHasStableIds(true)
     }
 
+    private val defaultCurrentPos = -1
+    private var lastCurrentDatePosition = defaultCurrentPos
+
     private data object SelectionChanged
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): DailyViewHolder {
@@ -37,6 +40,14 @@ class RecyclerViewDailyAdapter(
             return
         }
         super.onBindViewHolder(holder, position, payloads)
+    }
+
+    fun updateCurrentDate(pos: Int) {
+        if (lastCurrentDatePosition != defaultCurrentPos) {
+            notifyItemChanged(lastCurrentDatePosition, SelectionChanged)
+        }
+        lastCurrentDatePosition = pos
+        notifyItemChanged(lastCurrentDatePosition, SelectionChanged)
     }
 
     fun updateSelected(previousPos: Int, currentPos: Int) {

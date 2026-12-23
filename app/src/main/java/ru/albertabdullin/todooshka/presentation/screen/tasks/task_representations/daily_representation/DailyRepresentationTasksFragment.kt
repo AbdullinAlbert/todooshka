@@ -226,14 +226,11 @@ class DailyRepresentationTasksFragment : Fragment() {
         viewLifecycleOwner.lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.RESUMED) {
                 taskContainerViewModel.currentDatePosition
-                    .filter { !it.isDefault }
-                    .collect { currentDataState ->
+                    .filter { it >= 0 }
+                    .collect { currentDatePosition ->
                         val adapter = binding.dailyDateTabList.adapter as? RecyclerViewDailyAdapter
                             ?: return@collect
-                        adapter.updateSelected(
-                            if (currentDataState.isOldPosDefault) currentDataState.newCurrentDatePosition else currentDataState.oldCurrentDatePosition,
-                            currentDataState.newCurrentDatePosition
-                        )
+                        adapter.updateCurrentDate(currentDatePosition)
                     }
             }
         }
